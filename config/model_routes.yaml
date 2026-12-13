@@ -1,0 +1,67 @@
+# Model routes. Contains no secrets: only the NAMES of env vars that hold keys.
+# Every value marked FILL must be replaced from the provider's own dashboard and /models endpoint.
+# Limits are per provider (and per model where the provider enforces it). Leave a limit out if unknown.
+# Free tiers rotate: re-run the capability probe after editing this file.
+
+providers:
+  groq:
+    base_url: FILL
+    key_env: GROQ_API_KEY
+    limits: {rpm: FILL, rpd: FILL, tpm: FILL, tpd: FILL}
+  Openrouter:
+    base_url: FILL
+    key_env: OPENROUTER_API_KEY
+    limits: {rpm: FILL, tpm: FILL}
+  google:
+    base_url: FILL            # Gemini's OpenAI-compatible endpoint
+    key_env: GOOGLE_API_KEY
+    limits: {rpm: FILL, rpd: FILL}
+  mistral:
+    base_url: FILL
+    key_env: MISTRAL_API_KEY
+    limits: {rpm: FILL}
+  cloudflare:
+    base_url: FILL
+    key_env: CLOUDFLARE_API_KEY
+    limits: {rpm: FILL}
+  nvidia:
+    base_url: FILL
+    key_env: NVIDIA_API_KEY
+    limits: {rpm: FILL, rpd: FILL}
+
+# Ordered route lists: first is the primary, the rest are fallbacks.
+# model: copy an exact id from the provider's model list. Never guess names.
+# Rule: risk_contrarian must be a different model family from the three specialists.
+agents:
+  news_intelligence:
+    - {provider: cloudflare, model: FILL}
+    - {provider: groq,       model: FILL}
+  economic_data:
+    - {provider: google,  model: FILL}
+    - {provider: mistral, model: FILL}
+  market_conditions:
+    - {provider: google,  model: FILL}
+    - {provider: mistral, model: FILL}
+  central_bank:
+    - {provider: google,  model: FILL}
+    - {provider: mistral, model: FILL}
+  forex_specialist:
+    - {provider: Openrouter, model: FILL}
+    - {provider: groq,     model: FILL}
+    - {provider: nvidia,   model: FILL}
+  gold_specialist:
+    - {provider: Openrouter, model: FILL}
+    - {provider: groq,     model: FILL}
+    - {provider: nvidia,   model: FILL}
+  crypto_specialist:
+    - {provider: Openrouter, model: FILL}
+    - {provider: groq,     model: FILL}
+    - {provider: nvidia,   model: FILL}
+  risk_contrarian:
+    - {provider: mistral, model: FILL}
+    - {provider: google,  model: FILL}
+  chief_strategist:
+    - {provider: google, model: FILL}
+    - {provider: nvidia, model: FILL}
+  verifier:                    # optional second pass; pick a provider the author agent did not use
+    - {provider: cloudflare, model: FILL}

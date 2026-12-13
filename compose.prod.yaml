@@ -1,0 +1,26 @@
+# Production override: docker compose -f compose.yaml -f compose.prod.yaml up -d
+services:
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+  redis:
+    ports: !reset []
+    restart: unless-stopped
+  migrate:
+    restart: "no"
+  backend:
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+  worker:
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+  scheduler:
+    restart: unless-stopped
+  frontend:
+    restart: unless-stopped

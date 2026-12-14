@@ -1,67 +1,62 @@
 # Model routes. Contains no secrets: only the NAMES of env vars that hold keys.
-# Every value marked FILL must be replaced from the provider's own dashboard and /models endpoint.
-# Limits are per provider (and per model where the provider enforces it). Leave a limit out if unknown.
+# Model ids come from each provider's own model list (checked 2026-12-14).
+# Limits are per provider/account: add them from your provider dashboard when known.
 # Free tiers rotate: re-run the capability probe after editing this file.
 
 providers:
-  groq:
-    base_url: FILL
+  groq:                       # key currently returns 403 on /models; no route uses it
+    base_url: https://api.groq.com/openai/v1
     key_env: GROQ_API_KEY
-    limits: {rpm: FILL, rpd: FILL, tpm: FILL, tpd: FILL}
-  Openrouter:
-    base_url: FILL
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
     key_env: OPENROUTER_API_KEY
-    limits: {rpm: FILL, tpm: FILL}
   google:
-    base_url: FILL            # Gemini's OpenAI-compatible endpoint
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
     key_env: GOOGLE_API_KEY
-    limits: {rpm: FILL, rpd: FILL}
   mistral:
-    base_url: FILL
+    base_url: https://api.mistral.ai/v1
     key_env: MISTRAL_API_KEY
-    limits: {rpm: FILL}
   cloudflare:
-    base_url: FILL
+    base_url: https://api.cloudflare.com/client/v4/accounts/3c422db50932946fe947167203c4cd02/ai/v1
     key_env: CLOUDFLARE_API_KEY
-    limits: {rpm: FILL}
   nvidia:
-    base_url: FILL
+    base_url: https://integrate.api.nvidia.com/v1
     key_env: NVIDIA_API_KEY
-    limits: {rpm: FILL, rpd: FILL}
 
 # Ordered route lists: first is the primary, the rest are fallbacks.
 # model: copy an exact id from the provider's model list. Never guess names.
 # Rule: risk_contrarian must be a different model family from the three specialists.
 agents:
   news_intelligence:
-    - {provider: cloudflare, model: FILL}
-    - {provider: groq,       model: FILL}
+    - {provider: cloudflare, model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast"}
+    - {provider: mistral,    model: mistral-small-latest}
   economic_data:
-    - {provider: google,  model: FILL}
-    - {provider: mistral, model: FILL}
+    - {provider: google,  model: gemini-flash-lite-latest}
+    - {provider: mistral, model: mistral-small-latest}
   market_conditions:
-    - {provider: google,  model: FILL}
-    - {provider: mistral, model: FILL}
+    - {provider: google,  model: gemini-flash-lite-latest}
+    - {provider: mistral, model: mistral-small-latest}
   central_bank:
-    - {provider: google,  model: FILL}
-    - {provider: mistral, model: FILL}
+    - {provider: google,  model: gemini-flash-latest}
+    - {provider: mistral, model: mistral-medium-latest}
   forex_specialist:
-    - {provider: Openrouter, model: FILL}
-    - {provider: groq,     model: FILL}
-    - {provider: nvidia,   model: FILL}
+    - {provider: openrouter, model: "z-ai/glm-5.3:free"}
+    - {provider: nvidia,     model: nvidia/nemotron-3.5-lightning-30b-a3b}
+    - {provider: google,     model: gemini-flash-latest}
   gold_specialist:
-    - {provider: Openrouter, model: FILL}
-    - {provider: groq,     model: FILL}
-    - {provider: nvidia,   model: FILL}
+    - {provider: openrouter, model: "z-ai/glm-5.3:free"}
+    - {provider: nvidia,     model: nvidia/nemotron-3.5-lightning-30b-a3b}
+    - {provider: google,     model: gemini-flash-latest}
   crypto_specialist:
-    - {provider: Openrouter, model: FILL}
-    - {provider: groq,     model: FILL}
-    - {provider: nvidia,   model: FILL}
+    - {provider: openrouter, model: "z-ai/glm-5.3:free"}
+    - {provider: nvidia,     model: nvidia/nemotron-3.5-lightning-30b-a3b}
+    - {provider: google,     model: gemini-flash-latest}
   risk_contrarian:
-    - {provider: mistral, model: FILL}
-    - {provider: google,  model: FILL}
+    - {provider: mistral, model: mistral-medium-latest}
+    - {provider: google,  model: gemini-pro-latest}
   chief_strategist:
-    - {provider: google, model: FILL}
-    - {provider: nvidia, model: FILL}
+    - {provider: google, model: gemini-pro-latest}
+    - {provider: nvidia, model: nvidia/nemotron-3-ultra-550b-a55b}
   verifier:                    # optional second pass; pick a provider the author agent did not use
-    - {provider: cloudflare, model: FILL}
+    - {provider: cloudflare, model: "@cf/openai/gpt-oss-20b"}
+    - {provider: mistral,    model: mistral-small-latest}

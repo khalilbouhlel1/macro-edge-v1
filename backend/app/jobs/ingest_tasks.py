@@ -53,9 +53,7 @@ async def _ingest(source_name: str) -> dict[str, Any]:
     client = httpx2.AsyncClient(timeout=30)
     try:
         async with create_session_factory(engine)() as session:
-            source = await session.scalar(
-                select(DataSource).where(DataSource.name == source_name)
-            )
+            source = await session.scalar(select(DataSource).where(DataSource.name == source_name))
             if source is None:
                 raise ValueError(f"Unknown data source '{source_name}'; run the seed command")
             catalog = await _load_catalog(session, source.id)

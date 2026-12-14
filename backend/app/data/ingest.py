@@ -206,14 +206,10 @@ async def _store_projection(
             validation_status=status,
         )
         key = "content_hash"
-    await session.execute(
-        statement.on_conflict_do_nothing(index_elements=["source_id", key])
-    )
+    await session.execute(statement.on_conflict_do_nothing(index_elements=["source_id", key]))
 
 
-def _mark_source(
-    source: DataSource, status: str, reason: str | None, now: datetime
-) -> None:
+def _mark_source(source: DataSource, status: str, reason: str | None, now: datetime) -> None:
     source.status = status
     source.status_reason = reason
     source.last_checked_at = now

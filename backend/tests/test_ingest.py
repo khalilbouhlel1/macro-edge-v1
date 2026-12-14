@@ -116,9 +116,7 @@ async def env(engine: AsyncEngine) -> AsyncIterator[Env]:
         await session.execute(
             delete(EconomicObservation).where(EconomicObservation.source_id == source.id)
         )
-        await session.execute(
-            delete(RawDataEvent).where(RawDataEvent.source_id == source.id)
-        )
+        await session.execute(delete(RawDataEvent).where(RawDataEvent.source_id == source.id))
         await session.execute(delete(SeriesCatalog).where(SeriesCatalog.id == series.id))
         await session.execute(delete(DataSource).where(DataSource.id == source.id))
         await session.commit()
@@ -157,9 +155,7 @@ async def test_rejected_records_never_reach_tables(env: Env) -> None:
         ]
     )
 
-    result = await ingest_source(
-        provider, env.session, env.source, env.catalog, RateLimiter(None)
-    )
+    result = await ingest_source(provider, env.session, env.source, env.catalog, RateLimiter(None))
 
     assert result.rejected == 2
     assert await count_rows(env.session, EconomicObservation, env.source.id) == 0
@@ -169,9 +165,7 @@ async def test_rejected_records_never_reach_tables(env: Env) -> None:
 async def test_provider_failure_is_visible_and_unavailable(env: Env) -> None:
     provider = FakeProvider([], error=ProviderUnavailable("boom"))
 
-    result = await ingest_source(
-        provider, env.session, env.source, env.catalog, RateLimiter(None)
-    )
+    result = await ingest_source(provider, env.session, env.source, env.catalog, RateLimiter(None))
 
     assert result.status == DATA_UNAVAILABLE
     await env.session.refresh(env.source)
@@ -183,9 +177,7 @@ async def test_stale_records_are_kept_and_labeled(env: Env) -> None:
     now = datetime.now(UTC)
     provider = FakeProvider([{"period": now - timedelta(hours=100), "value": Decimal("4.5")}])
 
-    result = await ingest_source(
-        provider, env.session, env.source, env.catalog, RateLimiter(None)
-    )
+    result = await ingest_source(provider, env.session, env.source, env.catalog, RateLimiter(None))
 
     assert result.stored == 1
     assert result.labeled == {"stale": 1}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 
+from fastapi import Request
 from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
@@ -35,7 +36,7 @@ async def check_redis(client: Redis) -> None:
     await client.ping()
 
 
-async def get_session(request) -> AsyncIterator[AsyncSession]:  # type: ignore[no-untyped-def]
+async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
     factory: async_sessionmaker[AsyncSession] = request.app.state.session_factory
     async with factory() as session:
         yield session

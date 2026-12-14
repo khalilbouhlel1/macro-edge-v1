@@ -36,10 +36,33 @@ Modules built so far (M1):
 - backend/app/seed: idempotent assets, 9 data sources, 8 critical series for the MVP assets
 - backend/tests: provider fixtures (FRED, ECB, RSS/Atom, CoinGecko, Binance, FRED releases), quality, rate limiter, ingestion integration against Postgres
 
+Modules built so far (M2):
+- backend/app/models: evidence_items (source FK, raw event, series, source URL, published/observed/retrieved timestamps, quality label, verification status, content hash) and asset_factors (+ migration 0003)
+- backend/app/evidence: drafts (content-addressed), extraction from news/releases/observations/market rows, store (dedupe on source + hash), verification gate (rejected can never become verified; provenance required), aliases (ev_001 -> UUID, unknown alias rejected), ranking (deterministic order, hard cap of 20)
+- backend/app/features: pure math (surprise, changes vs previous and revised previous, yield spread, rate differential, z-score, week-over-week) plus a feature-evidence builder (surprise, change, z-score, 10-year yield spread) stored as evidence items
+- backend/app/api/evidence.py: GET /api/v1/evidence/{id} with the {code, message} error shape
+- backend/app/seed: asset_factors for the MVP assets (14 factors, all critical)
+- backend/tests: every feature function with known inputs/outputs, evidence units, extraction/features/API against Postgres
+
+Modules built so far (M3):
+- backend/app/llm: client (one OpenAI-compatible chat client), router (ordered routes, fallback reasons, degraded flag, repair loop max 2, budget charges, breaker, probe modes, vanished model disables its route), limiter (request and token buckets per minute plus day counters, Redis or in-memory store, injectable clock), breaker, budget, structured (reasoning stripping, JSON extraction, Pydantic contract parsing, repair messages), probe (model list, schema/json/none mode and latency stored in provider_probes; on demand via `python -m app.llm.probe`, never at startup)
+- backend/app/agents: context (aliased evidence + factor checklist), base (prompt file, router call, contract parsing, report assembly, agent-run recording), recorder (AgentRunEntry + DB repository), shared (news_intelligence, economic_data, central_bank, market_conditions with prompt files and prompt_version v1)
+- backend/app/verifier: deterministic checks (unknown alias, fact without evidence, invented number with rounding tolerance, direction versus cited sign, missing and critical factors)
+- backend/app/schemas/agent.py: strict AgentOutput/AgentReport/AgentFinding/EvidenceReference/FactorCheck contracts
+- backend/app/models: agent_runs, provider_probes (+ migration 0004)
+- backend/app/api/providers.py: GET /api/v1/providers (routes per agent, probe mode, latency, provider limits)
+- backend/tests: fake replay client, structured parsing/repair, limiter buckets, router fallback/repair/budget/breaker, all four shared agents, verifier, providers API and agent-run persistence against Postgres
+
 ## [ORPHANS & PENDING]
 Anything written but not wired in, or planned but not done. Remove an entry the moment it is completed.
-- M0: verified locally on 2026-12-13 (pytest 44 passed with Postgres integration, Vitest passed, migrations upgrade/rollback, seed idempotent, live ingestion with provenance). Full `docker compose up` of every service still to be re-run after the Postgres volume fix below.
-- compose.yaml: Postgres 19 requires the data volume at `/var/lib/postgresql` (was `/var/lib/postgresql/data`, which made the container exit). Fixed; old volume must be recreated with `docker compose down -v`.
+- 2026-12-14: Compose stack verified on this machine: all seven services healthy (migrate exits 0), migrations at head, seed idempotent, /health and /ready 200, frontend 200, pytest 106 passed against the Compose Postgres, live ingestion (coingecko, fed_press) stored with provenance. Postgres 19 data volume must be `/var/lib/postgresql` (not `/var/lib/postgresql/data`).
+- 2026-12-14: config/model_routes.yaml filled with the real providers, base URLs and free-tier model ids from each provider's model list. Provider limits are still unknown (left out on purpose): copy them from the dashboards into the file. The Groq key returns 403 on /models, so no agent route uses Groq.
+- agent_runs.run_id has no foreign key to analysis_runs yet; it is added with the Runs tables in M5.
+- The capability probe runs on demand only (`python -m app.llm.probe`), not at startup: startup must not depend on provider availability. Remaining-quota estimates are not exposed by GET /providers yet.
+- Run status `partial` on budget exhaustion is enforced by the run graph in M5; the budget itself already refuses further calls.
+- finding_evidence table and "related findings" in GET /evidence: deferred to M4/M5 (decision 2026-12-14) because agent_findings does not exist yet.
+- rate_differential and week_over_week are implemented and tested but not stored as evidence yet: the MVP series catalog has no second policy-rate series and no weekly series.
+- Evidence extraction and feature computation are library functions; the run graph (M5) is what calls them.
 - Metals and spot-FX price source (open decision, resolved as DATA_UNAVAILABLE): no free source is configured for XAUUSD or EURUSD spot prices, and terms could not be checked in this session (no web access). Price-dependent checks return DATA_UNAVAILABLE; EURUSD is covered by the ECB reference rate and BTCUSD by CoinGecko/Binance. Revisit when a source with acceptable terms is chosen (add a provider, series rows and a key if needed).
 - FRED and FRED release dates need FRED_API_KEY in .env; without it they report disabled with the reason stored (tested).
-- M2 through M8: not started.
+- M4 through M8: not started.

@@ -137,13 +137,9 @@ def validate_record(
             value = getattr(record, "price", None)
         if value is not None:
             if series.plausible_min is not None and value < series.plausible_min:
-                return ValidationResult(
-                    ValidationStatus.SUSPECT, f"below plausible range: {value}"
-                )
+                return ValidationResult(ValidationStatus.SUSPECT, f"below plausible range: {value}")
             if series.plausible_max is not None and value > series.plausible_max:
-                return ValidationResult(
-                    ValidationStatus.SUSPECT, f"above plausible range: {value}"
-                )
+                return ValidationResult(ValidationStatus.SUSPECT, f"above plausible range: {value}")
             if (
                 series.max_step_change is not None
                 and previous_value is not None

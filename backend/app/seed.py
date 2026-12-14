@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import load_settings
 from app.db import create_engine, create_session_factory
-from app.models import Asset, DataSource, SeriesCatalog
+from app.models import Asset, AssetFactor, DataSource, SeriesCatalog
 
 
 @dataclass(frozen=True)
@@ -43,6 +43,14 @@ class SeedSeries:
     plausible_min: Decimal | None = None
     plausible_max: Decimal | None = None
     max_step_change: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class SeedFactor:
+    asset_symbol: str
+    factor_key: str
+    name: str
+    critical: bool = True
 
 
 MVP_ASSETS: tuple[SeedAsset, ...] = (
@@ -212,6 +220,24 @@ SERIES: tuple[SeedSeries, ...] = (
     ),
 )
 
+# Required-factors checklist per MVP asset (docs/spec/contracts.md).
+ASSET_FACTORS: tuple[SeedFactor, ...] = (
+    SeedFactor("XAUUSD", "usd", "US dollar strength"),
+    SeedFactor("XAUUSD", "real_yields", "Real yields"),
+    SeedFactor("XAUUSD", "inflation_expectations", "Inflation expectations"),
+    SeedFactor("XAUUSD", "safe_haven_flows", "Safe-haven flows"),
+    SeedFactor("EURUSD", "rate_differential", "US-Euro area rate differential"),
+    SeedFactor("EURUSD", "ez_inflation", "Euro-area inflation"),
+    SeedFactor("EURUSD", "us_inflation", "US inflation"),
+    SeedFactor("EURUSD", "growth", "Relative growth"),
+    SeedFactor("EURUSD", "central_bank_divergence", "ECB-Fed policy divergence"),
+    SeedFactor("BTCUSD", "liquidity", "Global liquidity"),
+    SeedFactor("BTCUSD", "usd", "US dollar"),
+    SeedFactor("BTCUSD", "flows", "ETF and exchange flows"),
+    SeedFactor("BTCUSD", "dominance", "Bitcoin dominance"),
+    SeedFactor("BTCUSD", "regulation", "Regulation"),
+)
+
 
 async def seed_assets(session: AsyncSession) -> int:
     existing = set((await session.scalars(select(Asset.symbol))).all())
@@ -275,11 +301,37 @@ async def seed_series(session: AsyncSession) -> int:
     return added
 
 
+async def seed_asset_factors(session: AsyncSession) -> int:
+    asset_ids = dict((await session.execute(select(Asset.symbol, Asset.id))).all())
+    existing = set(
+        (await session.execute(select(AssetFactor.asset_id, AssetFactor.factor_key))).all()
+    )
+    added = 0
+    for factor in ASSET_FACTORS:
+        asset_id = asset_ids.get(factor.asset_symbol)
+        if asset_id is None:
+            raise RuntimeError(f"Seed asset '{factor.asset_symbol}' is missing")
+        if (asset_id, factor.factor_key) in existing:
+            continue
+        session.add(
+            AssetFactor(
+                asset_id=asset_id,
+                factor_key=factor.factor_key,
+                name=factor.name,
+                critical=factor.critical,
+            )
+        )
+        added += 1
+    await session.commit()
+    return added
+
+
 async def seed_reference(session: AsyncSession) -> dict[str, int]:
     return {
         "assets": await seed_assets(session),
         "sources": await seed_sources(session),
         "series": await seed_series(session),
+        "factors": await seed_asset_factors(session),
     }
 
 

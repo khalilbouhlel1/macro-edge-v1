@@ -36,7 +36,7 @@ class CoinGeckoProvider(Provider):
         ]
 
     def normalize(self, raw: Any) -> MarketObservationRecord:
-        price_text = (raw.get("usd") if isinstance(raw, dict) else None)
+        price_text = raw.get("usd") if isinstance(raw, dict) else None
         if price_text is None:
             raise InvalidRecord("CoinGecko entry without a usd price")
         try:

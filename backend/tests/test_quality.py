@@ -66,9 +66,7 @@ def test_out_of_range_is_suspect() -> None:
 
 
 def test_step_change_is_suspect() -> None:
-    result = validate_record(
-        observation(), now=NOW, series=SERIES, previous_value=Decimal("2.0")
-    )
+    result = validate_record(observation(), now=NOW, series=SERIES, previous_value=Decimal("2.0"))
     assert result.status is ValidationStatus.SUSPECT
 
 

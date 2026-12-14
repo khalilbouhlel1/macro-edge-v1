@@ -43,3 +43,4 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.ruff.lint.per-file-ignores]
 # FastAPI's dependency-injection idiom is Depends(...) in a parameter default.
 "app/main.py" = ["B008"]
+"app/api/*.py" = ["B008"]

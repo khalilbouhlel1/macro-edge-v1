@@ -45,9 +45,7 @@ class RawDataEvent(Base):
     source_url: Mapped[str | None] = mapped_column(String(1000), default=None)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
     validation_status: Mapped[str] = mapped_column(String(20))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class NewsArticle(Base):
@@ -103,9 +101,7 @@ class EconomicEvent(Base):
 class EconomicObservation(Base):
     __tablename__ = "economic_observations"
     __table_args__ = (
-        UniqueConstraint(
-            "source_id", "content_hash", name="uq_economic_observations_source_hash"
-        ),
+        UniqueConstraint("source_id", "content_hash", name="uq_economic_observations_source_hash"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -130,9 +126,7 @@ class EconomicObservation(Base):
 class MarketObservation(Base):
     __tablename__ = "market_observations"
     __table_args__ = (
-        UniqueConstraint(
-            "source_id", "content_hash", name="uq_market_observations_source_hash"
-        ),
+        UniqueConstraint("source_id", "content_hash", name="uq_market_observations_source_hash"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)

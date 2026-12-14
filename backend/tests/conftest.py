@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from app import config
@@ -12,6 +14,14 @@ PROVIDER_KEY_VARS = (
     "CLOUDFLARE_API_KEY",
     "NVIDIA_API_KEY",
 )
+
+
+@pytest.fixture
+def database_url() -> str:
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is not set")
+    return url
 
 
 @pytest.fixture

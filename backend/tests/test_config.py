@@ -44,7 +44,7 @@ def test_shipped_routes_load_when_no_provider_is_enabled(clean_env) -> None:
     settings = make_settings(Path("."))
     routes = load_model_routes(settings)
     assert "risk_contrarian" in routes.agents
-    assert routes.agents["forex_specialist"][0].provider == "Openrouter"
+    assert routes.agents["forex_specialist"][0].provider == "openrouter"
 
 
 def test_relative_model_routes_path_is_resolved_from_repo_root(

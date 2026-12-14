@@ -52,9 +52,7 @@ def test_fred_rejects_missing_value() -> None:
 
 def test_ecb_normalizes_csv_rows() -> None:
     rows = list(
-        csv.DictReader(
-            io.StringIO((FIXTURES / "ecb_observations.csv").read_text(encoding="utf-8"))
-        )
+        csv.DictReader(io.StringIO((FIXTURES / "ecb_observations.csv").read_text(encoding="utf-8")))
     )
     provider = EcbProvider(None, make_settings(), ["EXR/D.USD.EUR.SP00.A"])
     record = provider.normalize({**rows[0], "_series_key": "EXR/D.USD.EUR.SP00.A"})
@@ -66,9 +64,7 @@ def test_ecb_normalizes_csv_rows() -> None:
 
 def test_ecb_rejects_missing_value() -> None:
     rows = list(
-        csv.DictReader(
-            io.StringIO((FIXTURES / "ecb_observations.csv").read_text(encoding="utf-8"))
-        )
+        csv.DictReader(io.StringIO((FIXTURES / "ecb_observations.csv").read_text(encoding="utf-8")))
     )
     provider = EcbProvider(None, make_settings(), ["EXR/D.USD.EUR.SP00.A"])
 
@@ -135,9 +131,7 @@ def test_binance_normalizes_ticker() -> None:
 
 
 def test_fred_releases_normalizes() -> None:
-    document = json.loads(
-        (FIXTURES / "fred_release_dates.json").read_text(encoding="utf-8")
-    )
+    document = json.loads((FIXTURES / "fred_release_dates.json").read_text(encoding="utf-8"))
     provider = FredReleasesProvider(None, make_settings())
 
     record = provider.normalize(document["release_dates"][0])

@@ -11,6 +11,8 @@ from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.api.evidence import router as evidence_router
+from app.api.providers import router as providers_router
 from app.config import Settings, load_model_routes, load_settings
 from app.db import (
     check_database,
@@ -19,19 +21,10 @@ from app.db import (
     create_redis,
     create_session_factory,
 )
+from app.errors import ApiError
 from app.logging import configure_logging
 
 logger = logging.getLogger(__name__)
-
-
-class ApiError(Exception):
-    """One JSON error shape: {code, message}."""
-
-    def __init__(self, status_code: int, code: str, message: str) -> None:
-        super().__init__(message)
-        self.status_code = status_code
-        self.code = code
-        self.message = message
 
 
 def get_engine(request: Request) -> AsyncEngine:
@@ -103,6 +96,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if failures:
             raise ApiError(503, "NOT_READY", "; ".join(failures))
         return {"status": "ready", "checks": checks}
+
+    app.include_router(evidence_router, prefix="/api/v1")
+    app.include_router(providers_router, prefix="/api/v1")
 
     return app
 

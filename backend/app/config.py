@@ -65,9 +65,13 @@ class Settings(BaseSettings):
     cloudflare_api_key: str | None = None
     nvidia_api_key: str | None = None
 
+    # Data-provider keys (separate from the LLM providers above).
+    fred_api_key: str | None = None
+
     news_refresh_minutes: int = 30
     calendar_refresh_minutes: int = 60
     market_refresh_minutes: int = 15
+    economic_refresh_minutes: int = 360
     full_analysis_hours: int = 12
     max_debate_rounds: int = 2
     strategist_samples: int = 1

@@ -1,16 +1,17 @@
-"""Idempotent seed of reference data (assets)."""
+"""Idempotent seed of reference data: assets, data sources, series catalog."""
 
 from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import load_settings
 from app.db import create_engine, create_session_factory
-from app.models import Asset
+from app.models import Asset, DataSource, SeriesCatalog
 
 
 @dataclass(frozen=True)
@@ -20,10 +21,195 @@ class SeedAsset:
     asset_class: str
 
 
+@dataclass(frozen=True)
+class SeedSource:
+    name: str
+    kind: str
+    base_url: str
+    terms_url: str | None = None
+    requires_key: bool = False
+
+
+@dataclass(frozen=True)
+class SeedSeries:
+    source: str
+    series_key: str
+    name: str
+    unit: str
+    currency: str | None
+    frequency: str
+    max_age_hours: int
+    critical: bool = True
+    plausible_min: Decimal | None = None
+    plausible_max: Decimal | None = None
+    max_step_change: Decimal | None = None
+
+
 MVP_ASSETS: tuple[SeedAsset, ...] = (
     SeedAsset("XAUUSD", "Gold / US Dollar", "metals"),
     SeedAsset("EURUSD", "Euro / US Dollar", "fx"),
     SeedAsset("BTCUSD", "Bitcoin / US Dollar", "crypto"),
+)
+
+DATA_SOURCES: tuple[SeedSource, ...] = (
+    SeedSource(
+        "fred",
+        "statistical_api",
+        "https://api.stlouisfed.org",
+        terms_url="https://fred.stlouisfed.org/legal",
+        requires_key=True,
+    ),
+    SeedSource(
+        "fred_releases",
+        "calendar",
+        "https://api.stlouisfed.org",
+        terms_url="https://fred.stlouisfed.org/legal",
+        requires_key=True,
+    ),
+    SeedSource(
+        "ecb",
+        "statistical_api",
+        "https://data-api.ecb.europa.eu",
+        terms_url="https://www.ecb.europa.eu/legal/copyright/html/index.en.html",
+    ),
+    SeedSource(
+        "fed_press",
+        "central_bank_feed",
+        "https://www.federalreserve.gov/feeds/press_all.xml",
+        terms_url="https://www.federalreserve.gov/website_policies.htm",
+    ),
+    SeedSource(
+        "boe_news",
+        "central_bank_feed",
+        "https://www.bankofengland.co.uk/rss/news",
+        terms_url="https://www.bankofengland.co.uk/legal",
+    ),
+    SeedSource(
+        "boj_news",
+        "central_bank_feed",
+        "https://www.boj.or.jp/en/rss/whatsnew.xml",
+        terms_url="https://www.boj.or.jp/en/about/term.htm",
+    ),
+    SeedSource(
+        "coingecko",
+        "market_api",
+        "https://api.coingecko.com",
+        terms_url="https://www.coingecko.com/en/terms",
+    ),
+    SeedSource(
+        "binance",
+        "market_api",
+        "https://api.binance.com",
+        terms_url="https://www.binance.com/en/terms",
+    ),
+    SeedSource(
+        "news_rss",
+        "news_rss",
+        "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+        terms_url="https://www.dowjones.com/terms-of-use/",
+    ),
+)
+
+# Critical series for the MVP assets. Series prices for XAUUSD and EURUSD spot
+# are not seeded: no free source with acceptable terms was found (see
+# PROJECT_MAP.md), so price-dependent checks return DATA_UNAVAILABLE.
+SERIES: tuple[SeedSeries, ...] = (
+    SeedSeries(
+        "fred",
+        "DFII10",
+        "10-year real yield (TIPS), gold and BTC macro driver",
+        "percent",
+        None,
+        "daily",
+        96,
+        plausible_min=Decimal("-10"),
+        plausible_max=Decimal("30"),
+        max_step_change=Decimal("1"),
+    ),
+    SeedSeries(
+        "fred",
+        "DGS10",
+        "10-year nominal Treasury yield, EURUSD rate differential leg",
+        "percent",
+        None,
+        "daily",
+        96,
+        plausible_min=Decimal("0"),
+        plausible_max=Decimal("30"),
+        max_step_change=Decimal("1.5"),
+    ),
+    SeedSeries(
+        "fred",
+        "CPIAUCSL",
+        "US CPI all urban consumers, inflation input",
+        "index",
+        None,
+        "monthly",
+        2160,
+        plausible_min=Decimal("0"),
+        plausible_max=Decimal("2000"),
+        max_step_change=Decimal("50"),
+    ),
+    SeedSeries(
+        "fred",
+        "DTWEXBGS",
+        "Nominal broad US dollar index, USD factor",
+        "index",
+        None,
+        "daily",
+        96,
+        plausible_min=Decimal("50"),
+        plausible_max=Decimal("200"),
+        max_step_change=Decimal("10"),
+    ),
+    SeedSeries(
+        "fred",
+        "DFF",
+        "Effective federal funds rate, policy stance",
+        "percent",
+        None,
+        "daily",
+        96,
+        plausible_min=Decimal("0"),
+        plausible_max=Decimal("30"),
+        max_step_change=Decimal("2"),
+    ),
+    SeedSeries(
+        "ecb",
+        "EXR/D.USD.EUR.SP00.A",
+        "Euro reference rate against the US dollar",
+        "ratio",
+        None,
+        "daily",
+        96,
+        plausible_min=Decimal("0.5"),
+        plausible_max=Decimal("2.5"),
+        max_step_change=Decimal("0.1"),
+    ),
+    SeedSeries(
+        "coingecko",
+        "bitcoin",
+        "Bitcoin spot price (USD), crypto factor",
+        "price",
+        "USD",
+        "intraday",
+        2,
+        plausible_min=Decimal("0"),
+        plausible_max=Decimal("1000000"),
+        max_step_change=Decimal("20000"),
+    ),
+    SeedSeries(
+        "binance",
+        "BTCUSDT",
+        "Bitcoin spot price (Binance BTC/USDT), cross-check",
+        "price",
+        "USD",
+        "intraday",
+        2,
+        plausible_min=Decimal("0"),
+        plausible_max=Decimal("1000000"),
+        max_step_change=Decimal("20000"),
+    ),
 )
 
 
@@ -38,15 +224,75 @@ async def seed_assets(session: AsyncSession) -> int:
     return added
 
 
+async def seed_sources(session: AsyncSession) -> int:
+    existing = set((await session.scalars(select(DataSource.name))).all())
+    added = 0
+    for source in DATA_SOURCES:
+        if source.name not in existing:
+            session.add(
+                DataSource(
+                    name=source.name,
+                    kind=source.kind,
+                    base_url=source.base_url,
+                    terms_url=source.terms_url,
+                    requires_key=source.requires_key,
+                )
+            )
+            added += 1
+    await session.commit()
+    return added
+
+
+async def seed_series(session: AsyncSession) -> int:
+    source_ids = dict((await session.execute(select(DataSource.name, DataSource.id))).all())
+    existing = set(
+        (await session.execute(select(SeriesCatalog.source_id, SeriesCatalog.series_key))).all()
+    )
+    added = 0
+    for series in SERIES:
+        source_id = source_ids.get(series.source)
+        if source_id is None:
+            raise RuntimeError(f"Seed source '{series.source}' is missing")
+        if (source_id, series.series_key) in existing:
+            continue
+        session.add(
+            SeriesCatalog(
+                source_id=source_id,
+                series_key=series.series_key,
+                name=series.name,
+                unit=series.unit,
+                currency=series.currency,
+                frequency=series.frequency,
+                max_age_hours=series.max_age_hours,
+                plausible_min=series.plausible_min,
+                plausible_max=series.plausible_max,
+                max_step_change=series.max_step_change,
+                critical=series.critical,
+            )
+        )
+        added += 1
+    await session.commit()
+    return added
+
+
+async def seed_reference(session: AsyncSession) -> dict[str, int]:
+    return {
+        "assets": await seed_assets(session),
+        "sources": await seed_sources(session),
+        "series": await seed_series(session),
+    }
+
+
 async def main() -> None:
     settings = load_settings()
     engine = create_engine(settings.database_url)
     try:
         async with create_session_factory(engine)() as session:
-            added = await seed_assets(session)
+            counts = await seed_reference(session)
     finally:
         await engine.dispose()
-    print(f"Seeded {added} asset(s); {len(MVP_ASSETS)} known.")
+    summary = ", ".join(f"{name} +{count}" for name, count in counts.items())
+    print(f"Seeded {summary}.")
 
 
 if __name__ == "__main__":

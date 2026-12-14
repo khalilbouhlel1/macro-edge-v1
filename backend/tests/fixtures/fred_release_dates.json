@@ -1,0 +1,16 @@
+{
+  "realtime_start": "2026-12-13",
+  "realtime_end": "2026-12-13",
+  "release_dates": [
+    {
+      "release_id": 10,
+      "release_name": "Employment Situation",
+      "date": "2026-12-18"
+    },
+    {
+      "release_id": 46,
+      "release_name": "Consumer Price Index",
+      "date": "2026-12-17"
+    }
+  ]
+}

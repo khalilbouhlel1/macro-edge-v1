@@ -1,4 +1,4 @@
-"""Celery application for background jobs."""
+"""Celery application for background jobs and the ingestion schedule."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ celery_app = Celery(
     "macro_edge",
     broker=settings.redis_url,
     backend=settings.redis_url,
+    include=["app.jobs.ingest_tasks"],
 )
 celery_app.conf.update(
     task_acks_late=True,
@@ -19,6 +20,31 @@ celery_app.conf.update(
     worker_prefetch_multiplier=1,
     timezone="UTC",
 )
+
+INGEST_TASK = "app.jobs.ingest_source"
+NEWS_SOURCES = ("fed_press", "boe_news", "boj_news", "news_rss")
+MARKET_SOURCES = ("coingecko", "binance")
+ECONOMIC_SOURCES = ("fred", "ecb")
+CALENDAR_SOURCES = ("fred_releases",)
+
+
+def _schedule(sources: tuple[str, ...], minutes: int) -> dict[str, dict[str, object]]:
+    return {
+        f"ingest-{name}": {
+            "task": INGEST_TASK,
+            "schedule": minutes * 60,
+            "args": (name,),
+        }
+        for name in sources
+    }
+
+
+celery_app.conf.beat_schedule = {
+    **_schedule(NEWS_SOURCES, settings.news_refresh_minutes),
+    **_schedule(MARKET_SOURCES, settings.market_refresh_minutes),
+    **_schedule(ECONOMIC_SOURCES, settings.economic_refresh_minutes),
+    **_schedule(CALENDAR_SOURCES, settings.calendar_refresh_minutes),
+}
 
 
 @celery_app.task(name="app.jobs.ping")

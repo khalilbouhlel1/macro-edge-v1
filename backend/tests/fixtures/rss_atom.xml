@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Bank of England News</title>
+  <entry>
+    <title>Monetary Policy Committee decision</title>
+    <link href="https://www.bankofengland.co.uk/news/2026/december/mpc-decision"/>
+    <summary>The Committee voted to hold Bank Rate.</summary>
+    <updated>2026-12-11T12:00:00Z</updated>
+  </entry>
+</feed>

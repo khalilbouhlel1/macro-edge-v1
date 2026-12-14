@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Federal Reserve Press Releases</title>
+    <link>https://www.federalreserve.gov/feeds/press_all.xml</link>
+    <item>
+      <title>Federal Reserve issues FOMC statement</title>
+      <link>https://www.federalreserve.gov/newsevents/pressreleases/monetary20261210a.htm</link>
+      <description>The Federal Open Market Committee decided to maintain the target range.</description>
+      <pubDate>Wed, 10 Dec 2026 19:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Speech by Governor on inflation dynamics</title>
+      <link>https://www.federalreserve.gov/newsevents/speech/20261209a.htm</link>
+      <description>Governor remarks on inflation expectations.</description>
+      <pubDate>Tue, 09 Dec 2026 14:30:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

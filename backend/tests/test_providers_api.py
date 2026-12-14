@@ -20,7 +20,7 @@ from app.config import Settings
 from app.db import AsyncEngine, create_engine, create_session_factory
 from app.llm.probe import ProbeResult, store_probe_results
 from app.main import create_app
-from app.models import AgentRun
+from app.models import AgentRun, AnalysisRun
 
 pytestmark = pytest.mark.integration
 
@@ -98,6 +98,16 @@ async def test_providers_endpoint_lists_routes_and_probe_results(
 
 async def test_agent_run_repository_persists_route_details(session: AsyncSession) -> None:
     run_id = uuid4()
+    session.add(
+        AnalysisRun(
+            id=run_id,
+            idempotency_key=f"test-{run_id}",
+            trigger_type="test",
+            assets=[],
+            horizons=[],
+        )
+    )
+    await session.commit()
     await AgentRunRepository(session).record(
         AgentRunEntry(
             run_id=run_id,

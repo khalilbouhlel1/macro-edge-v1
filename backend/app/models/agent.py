@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -14,12 +14,12 @@ from app.models.base import Base
 
 
 class AgentRun(Base):
-    """One model call made by an agent. run_id gets its FK to analysis_runs in M5."""
+    """One model call made by an agent."""
 
     __tablename__ = "agent_runs"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    run_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    run_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("analysis_runs.id"), index=True)
     agent_key: Mapped[str] = mapped_column(String(50))
     provider: Mapped[str | None] = mapped_column(String(50), default=None)
     model: Mapped[str | None] = mapped_column(String(200), default=None)

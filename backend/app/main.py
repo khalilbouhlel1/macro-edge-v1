@@ -11,6 +11,8 @@ from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.api.analysis import router as analysis_router
+from app.api.assets import router as assets_router
 from app.api.evidence import router as evidence_router
 from app.api.providers import router as providers_router
 from app.config import Settings, load_model_routes, load_settings
@@ -51,6 +53,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.engine = engine
         app.state.redis = redis
         app.state.session_factory = create_session_factory(engine)
+        from app.jobs.analysis_tasks import enqueue_analysis
+
+        app.state.enqueue_analysis = enqueue_analysis
         logger.info(
             "backend started",
             extra={
@@ -99,6 +104,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(evidence_router, prefix="/api/v1")
     app.include_router(providers_router, prefix="/api/v1")
+    app.include_router(analysis_router, prefix="/api/v1")
+    app.include_router(assets_router, prefix="/api/v1")
 
     return app
 

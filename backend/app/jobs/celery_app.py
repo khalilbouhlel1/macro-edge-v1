@@ -12,7 +12,7 @@ celery_app = Celery(
     "macro_edge",
     broker=settings.redis_url,
     backend=settings.redis_url,
-    include=["app.jobs.ingest_tasks"],
+    include=["app.jobs.ingest_tasks", "app.jobs.analysis_tasks"],
 )
 celery_app.conf.update(
     task_acks_late=True,
@@ -44,6 +44,10 @@ celery_app.conf.beat_schedule = {
     **_schedule(MARKET_SOURCES, settings.market_refresh_minutes),
     **_schedule(ECONOMIC_SOURCES, settings.economic_refresh_minutes),
     **_schedule(CALENDAR_SOURCES, settings.calendar_refresh_minutes),
+    "full-analysis": {
+        "task": "app.jobs.schedule_full_analysis",
+        "schedule": settings.full_analysis_hours * 3600,
+    },
 }
 
 

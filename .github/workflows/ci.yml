@@ -41,6 +41,8 @@ jobs:
         run: uv sync --directory backend --frozen
       - name: Run backend tests
         run: uv run --directory backend pytest
+      - name: Evaluation harness
+        run: uv run --directory backend python -m evaluation.harness
 
   frontend:
     runs-on: ubuntu-latest

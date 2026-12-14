@@ -60,9 +60,29 @@ Modules built so far (M4):
 - backend/app/llm: families (model family used by the contrarian rule), router exclude_provider
 - backend/tests: specialist coverage/regeneration/rejection/fan-out/second pass, and the config test that specialists and the contrarian resolve to different model families
 
+Modules built so far (M5):
+- backend/app/orchestration: state (serializable MacroState), deps (injected evidence loader, feature builder, persisters, TrackingRecorder for the degraded flag), nodes (ingest, validate/rank/alias, features, shared agents, specialists, verify + findings persistence, contrarian, responses, debate router), graph (LangGraph, contrarian <-> responses loop), runner (checkpointer, resume), runs (idempotency key, create/mark/finish/fail), job (real clients, DB, checkpointer wiring)
+- backend/app/agents: contrarian and challenge responder with prompts
+- backend/app/schemas/debate.py: Challenge, Response, Contrarian/Response outputs, resolution rules
+- backend/app/models: analysis_runs (partial unique index on active idempotency keys), agent_findings, debate_rounds, debate_messages, agent_runs FK (+ migration 0005)
+- backend/app/api/analysis.py: POST /api/v1/analysis/run (202 accepted, 409 duplicate, 422 unsupported asset/horizon), GET /api/v1/analysis/{id}
+- backend/app/jobs: run_analysis task, scheduled full analysis, beat schedule at FULL_ANALYSIS_HOURS
+- dependencies: langgraph 1.3.3, langgraph-checkpoint-postgres 3.3.0, psycopg[binary] 3.3.10
+- backend/tests: debate resolution rules, full graph on the fake client, two-round cap with preserved unresolved challenges, degraded run on fallback, killed-run resume from checkpoint, node units, runs API/idempotency/detail against Postgres
+
+Modules built so far (M6):
+- backend/app/schemas/assessment.py: AssetAssessment, MarketScenario (bullish/bearish/neutral), StrategistOutput/Report
+- backend/app/validation/caps.py: the seven confidence caps in code (critical data, >half critical factors, degraded run, open high challenge, single source, sample disagreement, fewer than two independent sources)
+- backend/app/verifier/final.py: the seven final-validation rules with per-rule errors
+- backend/app/agents/strategist.py + prompt: chief strategist with STRATEGIST_SAMPLES and direction-disagreement detection
+- backend/app/orchestration: strategist, final_validation (one regeneration, then insufficient_data with the errors) and persist nodes; the graph now ends strategist -> final_validation -> persist
+- backend/app/models: macro_assessments, market_scenarios, assessment_outcomes (+ migration 0006) and the NOLOGIN application role macro_edge_app with SELECT/INSERT only on output tables
+- backend/app/api/assets.py: GET /api/v1/assets/{symbol}/analysis (latest per horizon) and /history (append-only)
+- backend/evaluation: harness with schema pass rate, citation validity, hallucinated-number rate, direction hit rate and a baseline regression gate; CI runs it
+
 ## [ORPHANS & PENDING]
 Anything written but not wired in, or planned but not done. Remove an entry the moment it is completed.
-- 2026-12-14: Compose stack verified on this machine: all seven services healthy (migrate exits 0), migrations at head, seed idempotent, /health and /ready 200, frontend 200, pytest 106 passed against the Compose Postgres, live ingestion (coingecko, fed_press) stored with provenance. Postgres 19 data volume must be `/var/lib/postgresql` (not `/var/lib/postgresql/data`).
+- 2026-12-14: Compose stack verified on this machine: all seven services healthy (migrate exits 0), migrations at head, seed idempotent, /health and /ready 200, frontend 200, pytest 160 passed against the Compose Postgres, live ingestion (coingecko, fed_press) stored with provenance, and the Postgres checkpointer verified in the worker container (AsyncPostgresSaver). It cannot load on the Windows host (psycopg DLL blocked by application control policy), so host tests use InMemorySaver. Postgres 19 data volume must be `/var/lib/postgresql` (not `/var/lib/postgresql/data`).
 - 2026-12-14: config/model_routes.yaml filled with the real providers, base URLs and free-tier model ids from each provider's model list. Provider limits are still unknown (left out on purpose): copy them from the dashboards into the file. The Groq key returns 403 on /models, so no agent route uses Groq.
 - agent_runs.run_id has no foreign key to analysis_runs yet; it is added with the Runs tables in M5.
 - The capability probe runs on demand only (`python -m app.llm.probe`), not at startup: startup must not depend on provider availability. Remaining-quota estimates are not exposed by GET /providers yet.
@@ -72,4 +92,8 @@ Anything written but not wired in, or planned but not done. Remove an entry the 
 - Evidence extraction and feature computation are library functions; the run graph (M5) is what calls them.
 - Metals and spot-FX price source (open decision, resolved as DATA_UNAVAILABLE): no free source is configured for XAUUSD or EURUSD spot prices, and terms could not be checked in this session (no web access). Price-dependent checks return DATA_UNAVAILABLE; EURUSD is covered by the ECB reference rate and BTCUSD by CoinGecko/Binance. Revisit when a source with acceptable terms is chosen (add a provider, series rows and a key if needed).
 - FRED and FRED release dates need FRED_API_KEY in .env; without it they report disabled with the reason stored (tested).
-- M5 through M8: not started.
+- M7 and M8: not started.
+- The evaluation golden set currently has 3 recorded fixture cases, not the 20-30 real point-in-time cases the spec asks for: real cases need recorded live model runs (free-tier quota). The direction hit rate on 3 fixture cases is not a claim about anything.
+- A real-model end-to-end run (POST /analysis/run with live provider keys) has not been triggered yet: it would spend free-tier quota and should be run when the user is ready.
+- agent_messages table: not built yet (agent_runs and debate_messages cover the MVP needs).
+- Chief strategist, final validation, macro assessments and market scenarios are M6; the graph currently ends after the debate.

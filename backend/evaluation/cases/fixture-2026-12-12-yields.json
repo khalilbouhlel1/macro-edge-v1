@@ -1,0 +1,32 @@
+{
+  "case_id": "fixture-2026-12-12-yields",
+  "kind": "recorded_fixture",
+  "as_of": "2026-12-12",
+  "note": "Exercises the harness; the model output is a recorded fixture, not a live model result.",
+  "evidence": {
+    "ev_001": "DGS10: 4.25 percent for period 2026-12-12"
+  },
+  "model_output": {
+    "data_freshness": "fresh",
+    "summary": "Yield observation",
+    "findings": [
+      {
+        "finding_id": "ed_001",
+        "asset": "XAUUSD",
+        "direction": "bearish",
+        "statement_type": "fact",
+        "statement": "The 10-year yield is 4.25 percent.",
+        "importance": "high",
+        "confidence": "medium",
+        "evidence": [
+          {"alias": "ev_001", "relevance": "high", "relationship": "supports"}
+        ],
+        "limitations": []
+      }
+    ],
+    "factor_checks": [],
+    "missing_data": [],
+    "warnings": []
+  },
+  "realized_direction": "bearish"
+}

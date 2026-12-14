@@ -15,6 +15,12 @@ class StatementType(StrEnum):
     PREDICTION = "prediction"
 
 
+class Horizon(StrEnum):
+    SHORT = "short"
+    MEDIUM = "medium"
+    LONG = "long"
+
+
 class Direction(StrEnum):
     BULLISH = "bullish"
     BEARISH = "bearish"
@@ -87,3 +93,25 @@ class AgentReport(AgentOutput):
     agent_key: str
     created_at: datetime
     prompt_version: str
+
+
+class PreliminaryAssessment(BaseModel):
+    """One specialist view per asset and horizon."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    asset: str
+    horizon: Horizon
+    direction: Direction
+    confidence: Confidence
+    summary: str
+    evidence: list[EvidenceReference] = Field(default_factory=list)
+    factors_missing: list[str] = Field(default_factory=list)
+
+
+class SpecialistOutput(AgentOutput):
+    assessments: list[PreliminaryAssessment] = Field(default_factory=list)
+
+
+class SpecialistReport(AgentReport):
+    assessments: list[PreliminaryAssessment] = Field(default_factory=list)

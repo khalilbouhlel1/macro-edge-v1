@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
-from app.schemas.agent import AgentOutput, AgentReport, StatementType
+from app.schemas.agent import AgentOutput, AgentReport, SpecialistReport, StatementType
 
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ][\d:.+]+)?")
@@ -85,6 +85,37 @@ def _direction_conflict(statement: str, cited: Sequence[Decimal]) -> str | None:
     return None
 
 
+def verify_assessments(
+    report: SpecialistReport, *, asset: str, horizons: Sequence[str]
+) -> list[VerificationIssue]:
+    """Every horizon for this specialist's asset, exactly once."""
+    issues: list[VerificationIssue] = []
+    seen: dict[str, int] = {}
+    for assessment in report.assessments:
+        if assessment.asset != asset:
+            issues.append(
+                VerificationIssue(
+                    "wrong_asset",
+                    f"Assessment for {assessment.asset} in the {asset} specialist",
+                )
+            )
+        horizon = str(assessment.horizon)
+        seen[horizon] = seen.get(horizon, 0) + 1
+    for horizon in horizons:
+        if horizon not in seen:
+            issues.append(
+                VerificationIssue("missing_horizon", f"No assessment for horizon '{horizon}'")
+            )
+    for horizon, count in seen.items():
+        if count > 1:
+            issues.append(
+                VerificationIssue(
+                    "duplicate_horizon", f"{count} assessments for horizon '{horizon}'"
+                )
+            )
+    return issues
+
+
 def verify_report(
     report: AgentOutput | AgentReport,
     *,
@@ -137,6 +168,15 @@ def verify_report(
             )
 
     checked = {check.factor for check in report.factor_checks}
+    for check in report.factor_checks:
+        for alias in check.evidence:
+            if alias not in evidence_by_alias:
+                issues.append(
+                    VerificationIssue(
+                        "unknown_alias",
+                        f"Factor '{check.factor}' cites unknown alias '{alias}'",
+                    )
+                )
     for factor in required_factors:
         if factor not in checked:
             code = "missing_critical_factor" if factor in critical_factors else "missing_factor"

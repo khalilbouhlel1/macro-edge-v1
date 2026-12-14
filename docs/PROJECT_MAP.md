@@ -53,6 +53,13 @@ Modules built so far (M3):
 - backend/app/api/providers.py: GET /api/v1/providers (routes per agent, probe mode, latency, provider limits)
 - backend/tests: fake replay client, structured parsing/repair, limiter buckets, router fallback/repair/budget/breaker, all four shared agents, verifier, providers API and agent-run persistence against Postgres
 
+Modules built so far (M4):
+- backend/app/agents: base generalized (contract/report models, verifier feedback for one regeneration), specialists (forex/EURUSD, gold/XAUUSD, crypto/BTCUSD; one asset each, one assessment per horizon, deterministic verification then one regeneration, asset-scoped failure) with asset-specific prompts
+- backend/app/schemas: Horizon, PreliminaryAssessment, SpecialistOutput, SpecialistReport
+- backend/app/verifier: assessment coverage (wrong asset, missing/duplicate horizon), factor-check alias checks, optional second-pass LLM verifier behind VERIFIER_SECOND_PASS (fact findings in chunks of 5, different provider than the author)
+- backend/app/llm: families (model family used by the contrarian rule), router exclude_provider
+- backend/tests: specialist coverage/regeneration/rejection/fan-out/second pass, and the config test that specialists and the contrarian resolve to different model families
+
 ## [ORPHANS & PENDING]
 Anything written but not wired in, or planned but not done. Remove an entry the moment it is completed.
 - 2026-12-14: Compose stack verified on this machine: all seven services healthy (migrate exits 0), migrations at head, seed idempotent, /health and /ready 200, frontend 200, pytest 106 passed against the Compose Postgres, live ingestion (coingecko, fed_press) stored with provenance. Postgres 19 data volume must be `/var/lib/postgresql` (not `/var/lib/postgresql/data`).
@@ -65,4 +72,4 @@ Anything written but not wired in, or planned but not done. Remove an entry the 
 - Evidence extraction and feature computation are library functions; the run graph (M5) is what calls them.
 - Metals and spot-FX price source (open decision, resolved as DATA_UNAVAILABLE): no free source is configured for XAUUSD or EURUSD spot prices, and terms could not be checked in this session (no web access). Price-dependent checks return DATA_UNAVAILABLE; EURUSD is covered by the ECB reference rate and BTCUSD by CoinGecko/Binance. Revisit when a source with acceptable terms is chosen (add a provider, series rows and a key if needed).
 - FRED and FRED release dates need FRED_API_KEY in .env; without it they report disabled with the reason stored (tested).
-- M4 through M8: not started.
+- M5 through M8: not started.

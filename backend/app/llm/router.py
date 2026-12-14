@@ -87,6 +87,7 @@ class Router:
         *,
         temperature: float = 0.0,
         contract: type[BaseModel] | None = None,
+        exclude_provider: str | None = None,
     ) -> LLMResult:
         routes = self.routes.agents.get(agent_key)
         if not routes:
@@ -97,6 +98,9 @@ class Router:
         for index, entry in enumerate(routes):
             provider = self.routes.providers[entry.provider]
             key = route_key(entry.provider, entry.model)
+            if exclude_provider is not None and entry.provider == exclude_provider:
+                reasons.append(f"{entry.provider}: excluded (author provider)")
+                continue
             if provider.key_env not in keys:
                 reasons.append(f"{entry.provider}: no API key")
                 continue

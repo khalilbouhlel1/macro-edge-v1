@@ -7,6 +7,10 @@ from app.schemas.agent import (
     EvidenceReference,
     FactorCheck,
     FactorStatus,
+    Horizon,
+    PreliminaryAssessment,
+    SpecialistOutput,
+    SpecialistReport,
     StatementType,
 )
 
@@ -19,5 +23,9 @@ __all__ = [
     "EvidenceReference",
     "FactorCheck",
     "FactorStatus",
+    "Horizon",
+    "PreliminaryAssessment",
+    "SpecialistOutput",
+    "SpecialistReport",
     "StatementType",
 ]

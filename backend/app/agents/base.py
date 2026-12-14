@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import time
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import ClassVar
 from uuid import UUID
+
+from pydantic import BaseModel
 
 from app.agents.context import AgentContext
 from app.agents.recorder import AgentRunEntry, AgentRunRecorder
 from app.llm.errors import LLMError
-from app.llm.router import Router
+from app.llm.router import RouteCall, Router
 from app.schemas.agent import AgentOutput, AgentReport
 
 PROMPTS_DIR = Path(__file__).parent / "prompts"
@@ -23,6 +27,7 @@ class AgentFailure:
     agent_key: str
     error: str
     status: str = "failed"
+    assets: tuple[str, ...] = ()
 
 
 AgentResult = AgentReport | AgentFailure
@@ -32,10 +37,13 @@ class BaseAgent(ABC):
     key: str
     prompt_version: str
     temperature: float = 0.0
+    output_model: ClassVar[type[BaseModel]] = AgentOutput
+    report_model: ClassVar[type[AgentReport]] = AgentReport
 
     def __init__(self, router: Router, *, recorder: AgentRunRecorder | None = None) -> None:
         self.router = router
         self.recorder = recorder
+        self.last_route: RouteCall | None = None
 
     def system_prompt(self) -> str:
         return (PROMPTS_DIR / f"{self.key}.txt").read_text(encoding="utf-8")
@@ -44,22 +52,44 @@ class BaseAgent(ABC):
     def user_message(self, context: AgentContext) -> str:
         """The task-specific user message built from ranked evidence."""
 
-    def messages(self, context: AgentContext) -> list[dict[str, str]]:
+    def messages(self, context: AgentContext, feedback: Sequence[str] = ()) -> list[dict[str, str]]:
+        content = self.user_message(context)
+        if feedback:
+            content += (
+                "\n\nThe verifier rejected the previous report:\n- "
+                + "\n- ".join(feedback)
+                + "\nFix every issue and reply with the corrected JSON only."
+            )
         return [
             {"role": "system", "content": self.system_prompt()},
-            {"role": "user", "content": self.user_message(context)},
+            {"role": "user", "content": content},
         ]
 
+    def build_report(self, output: BaseModel, *, run_id: UUID, now: datetime) -> AgentReport:
+        return self.report_model(
+            **output.model_dump(),
+            run_id=run_id,
+            agent_key=self.key,
+            created_at=now,
+            prompt_version=self.prompt_version,
+        )
+
     async def run(
-        self, context: AgentContext, *, run_id: UUID, now: datetime | None = None
+        self,
+        context: AgentContext,
+        *,
+        run_id: UUID,
+        now: datetime | None = None,
+        feedback: Sequence[str] = (),
     ) -> AgentResult:
         started = time.monotonic()
+        self.last_route = None
         try:
             result = await self.router.complete(
                 self.key,
-                self.messages(context),
+                self.messages(context, feedback),
                 temperature=self.temperature,
-                contract=AgentOutput,
+                contract=self.output_model,
             )
         except LLMError as error:
             await self._record(
@@ -74,15 +104,10 @@ class BaseAgent(ABC):
             )
             return AgentFailure(agent_key=self.key, error=str(error))
 
+        self.last_route = result.route
         output = result.parsed
-        assert isinstance(output, AgentOutput)
-        report = AgentReport(
-            **output.model_dump(),
-            run_id=run_id,
-            agent_key=self.key,
-            created_at=now or datetime.now(UTC),
-            prompt_version=self.prompt_version,
-        )
+        assert output is not None
+        report = self.build_report(output, run_id=run_id, now=now or datetime.now(UTC))
         await self._record(
             AgentRunEntry(
                 run_id=run_id,

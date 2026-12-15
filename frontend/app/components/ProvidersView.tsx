@@ -1,12 +1,13 @@
 import { Notice } from "./Notice";
+import { badge, badgeOk, badgeWarn, muted, panel } from "../../lib/ui";
 import type { Providers } from "../../lib/types";
 
 export function ProvidersView({ data }: { data: Providers | null }) {
   if (data === null) {
     return (
       <section>
-        <h1>Providers</h1>
-        <p className="muted">The API is not reachable.</p>
+        <h1 className="text-2xl font-bold">Providers</h1>
+        <p className={muted}>The API is not reachable.</p>
         <Notice />
       </section>
     );
@@ -14,42 +15,42 @@ export function ProvidersView({ data }: { data: Providers | null }) {
 
   return (
     <section>
-      <h1>Providers</h1>
+      <h1 className="text-2xl font-bold">Providers</h1>
 
-      <div className="panel">
-        <h2>Providers</h2>
-        <ul className="rows">
+      <div className={panel}>
+        <h2 className="text-lg font-semibold">Providers</h2>
+        <ul className="divide-y divide-slate-800">
           {data.providers.map((provider) => (
-            <li key={provider.name}>
+            <li key={provider.name} className="py-2">
               <strong>{provider.name}</strong>{" "}
               {provider.key_configured ? (
-                <span className="badge ok">key configured</span>
+                <span className={badgeOk}>key configured</span>
               ) : (
-                <span className="badge warn">no key</span>
+                <span className={badgeWarn}>no key</span>
               )}{" "}
-              <span className="muted">{provider.base_url}</span>{" "}
-              <span className="muted">limits: {JSON.stringify(provider.limits)}</span>
+              <span className={`${muted} text-sm`}>{provider.base_url}</span>{" "}
+              <span className={`${muted} text-sm`}>
+                limits: {JSON.stringify(provider.limits)}
+              </span>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="panel">
-        <h2>Agent routes</h2>
+      <div className={panel}>
+        <h2 className="text-lg font-semibold">Agent routes</h2>
         {data.agents.map((agent) => (
           <div key={agent.agent}>
-            <h3>{agent.agent}</h3>
-            <ol>
+            <h3 className="mt-2 font-semibold">{agent.agent}</h3>
+            <ol className="list-decimal pl-5 text-sm">
               {agent.routes.map((route) => (
                 <li key={`${route.provider}-${route.model}`}>
                   {route.provider}/{route.model}{" "}
-                  {route.probe_mode !== null && (
-                    <span className="badge">{route.probe_mode}</span>
-                  )}{" "}
+                  {route.probe_mode !== null && <span className={badge}>{route.probe_mode}</span>}{" "}
                   {route.latency_ms !== null && (
-                    <span className="muted">{route.latency_ms} ms</span>
+                    <span className={muted}>{route.latency_ms} ms</span>
                   )}{" "}
-                  {route.checked_at === null && <span className="muted">not probed</span>}
+                  {route.checked_at === null && <span className={muted}>not probed</span>}
                 </li>
               ))}
             </ol>

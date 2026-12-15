@@ -91,7 +91,7 @@ Modules built so far (M7):
 - CI: OpenAPI snapshot diff and generated-types diff
 
 Modules built so far (M8):
-- backend/app/seed: all 12 assets and 45 required factors; SUPPORTED_ASSETS covers all 12
+- backend/app/seed: all 12 assets and 44 required factors; SUPPORTED_ASSETS covers all 12
 - backend/app/agents/specialists.py: class-based coverage (forex 7 pairs, metals 2, crypto 3) with per-asset execution in the graph
 - backend/app/data/retention.py + daily prune task: raw payloads pruned after 90 days (configurable), hashes and normalized rows kept
 - backend/app/outcomes.py + daily outcome task + GET /api/v1/outcomes/hit-rate: realized moves recorded at horizon end only when prices exist, descriptive hit rate by confidence
@@ -115,7 +115,7 @@ Anything written but not wired in, or planned but not done. Remove an entry the 
 - Optional tracing (Langfuse/Phoenix) and SSE through Redis pub/sub are not built: the spec marks both optional.
 - Host-side pytest is no longer possible on this Windows machine (application control policy blocks the SQLAlchemy and psycopg DLLs). Run backend tests in Docker: `docker compose run --rm -v "$($PWD.Path)/backend:/workspace" -w /workspace -e TEST_DATABASE_URL=postgresql+asyncpg://macro_edge:macro_edge_dev@postgres:5432/macro_edge_test backend sh -c "uv sync --frozen --dev -q --project /app && /app/.venv/bin/python -m pytest -q"`, or let CI run them.
 - GET /news does not filter by asset or importance yet: those columns do not exist on news_articles.
-- The frontend uses plain CSS: Tailwind and shadcn/ui are not set up yet.
+- shadcn/ui is not set up yet (Tailwind CSS v4 is configured and used for the UI).
 - The evaluation golden set currently has 3 recorded fixture cases, not the 20-30 real point-in-time cases the spec asks for: real cases need recorded live model runs (free-tier quota). The direction hit rate on 3 fixture cases is not a claim about anything.
 - A real-model end-to-end run (POST /analysis/run with live provider keys) has not been triggered yet: it would spend free-tier quota and should be run when the user is ready.
 - agent_messages table: not built yet (agent_runs and debate_messages cover the MVP needs).

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { browserApiBase } from "../../lib/api";
+import { badge, button, input, muted, panel } from "../../lib/ui";
 import type { EvidenceDetail } from "../../lib/types";
 
 export function EvidenceExplorer() {
@@ -27,32 +28,41 @@ export function EvidenceExplorer() {
   }
 
   return (
-    <div className="panel">
-      <h2>Evidence explorer</h2>
-      <form onSubmit={lookup}>
-        <label htmlFor="evidence-id">Evidence id</label>{" "}
+    <div className={panel}>
+      <h2 className="text-lg font-semibold">Evidence explorer</h2>
+      <form onSubmit={lookup} className="my-2 flex flex-wrap items-center gap-2">
+        <label htmlFor="evidence-id" className="text-sm">
+          Evidence id
+        </label>
         <input
           id="evidence-id"
           value={evidenceId}
           onChange={(event) => setEvidenceId(event.target.value)}
           placeholder="UUID"
+          className={`${input} min-w-80`}
         />{" "}
-        <button type="submit">Look up</button>
+        <button type="submit" className={button}>
+          Look up
+        </button>
       </form>
-      {error !== null && <p role="alert">{error}</p>}
+      {error !== null && (
+        <p role="alert" className="text-amber-400">
+          {error}
+        </p>
+      )}
       {evidence !== null && (
-        <article className="card">
+        <article className="rounded-lg border border-slate-800 p-3">
           <p>{evidence.statement}</p>
-          <p className="muted">
+          <p className={`${muted} text-sm`}>
             {evidence.source} · {evidence.source_url}
           </p>
-          <p className="muted">
+          <p className={`${muted} text-sm`}>
             observed {evidence.observed_at} · retrieved {evidence.retrieved_at}
           </p>
-          <p>
-            <span className="badge">{evidence.evidence_type}</span>{" "}
-            <span className="badge">{evidence.quality}</span>{" "}
-            <span className="badge">{evidence.verification_status}</span>
+          <p className="mt-1 flex gap-1">
+            <span className={badge}>{evidence.evidence_type}</span>{" "}
+            <span className={badge}>{evidence.quality}</span>{" "}
+            <span className={badge}>{evidence.verification_status}</span>
           </p>
         </article>
       )}

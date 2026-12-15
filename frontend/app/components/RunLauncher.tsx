@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { browserApiBase } from "../../lib/api";
+import { button, panel } from "../../lib/ui";
 
 const MVP_ASSETS = ["XAUUSD", "EURUSD", "BTCUSD"];
 const HORIZONS = ["short", "medium", "long"];
@@ -40,12 +41,12 @@ export function RunLauncher() {
   }
 
   return (
-    <div className="panel">
-      <h2>Request analysis</h2>
-      <button onClick={requestAnalysis} disabled={pending}>
+    <div className={panel}>
+      <h2 className="text-lg font-semibold">Request analysis</h2>
+      <button onClick={requestAnalysis} disabled={pending} className={button}>
         {pending ? "Requesting..." : "Run analysis on XAUUSD, EURUSD, BTCUSD"}
       </button>
-      {message !== null && <p role="status">{message}</p>}
+      {message !== null && <p role="status" className="text-sm text-slate-300">{message}</p>}
     </div>
   );
 }

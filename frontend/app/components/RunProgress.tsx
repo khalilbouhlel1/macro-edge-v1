@@ -32,9 +32,12 @@ export function RunProgress({
   }, [runId, status]);
 
   return (
-    <p role="status" className="panel">
+    <p
+      role="status"
+      className="my-2 rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-2 text-sm"
+    >
       Run status: <strong>{status}</strong>
-      {pollError !== null && <span className="badge warn"> {pollError}</span>}
+      {pollError !== null && <span className="text-amber-400"> {pollError}</span>}
     </p>
   );
 }

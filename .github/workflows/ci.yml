@@ -43,6 +43,10 @@ jobs:
         run: uv run --directory backend pytest
       - name: Evaluation harness
         run: uv run --directory backend python -m evaluation.harness
+      - name: Check the OpenAPI snapshot
+        run: |
+          uv run --directory backend python -m app.openapi
+          git diff --exit-code -- docs/openapi.json
 
   frontend:
     runs-on: ubuntu-latest
@@ -59,3 +63,8 @@ jobs:
       - name: Run frontend tests
         working-directory: frontend
         run: npm test
+      - name: Check generated API types
+        working-directory: frontend
+        run: |
+          npm run generate:api
+          git diff --exit-code -- lib/api-types.ts

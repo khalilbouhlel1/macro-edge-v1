@@ -54,6 +54,24 @@ class AssessmentHistoryOut(BaseModel):
     created_at: datetime
 
 
+class AssetOut(BaseModel):
+    symbol: str
+    name: str
+    asset_class: str
+    enabled: bool
+
+
+@router.get("", response_model=list[AssetOut])
+async def list_assets(session: AsyncSession = Depends(get_session)) -> list[AssetOut]:
+    from app.models import Asset
+
+    rows = (await session.scalars(select(Asset).order_by(Asset.symbol))).all()
+    return [
+        AssetOut(symbol=row.symbol, name=row.name, asset_class=row.asset_class, enabled=row.enabled)
+        for row in rows
+    ]
+
+
 async def _scenarios_for(
     session: AsyncSession, assessment_ids: list[UUID]
 ) -> dict[UUID, list[ScenarioOut]]:

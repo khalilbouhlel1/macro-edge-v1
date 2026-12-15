@@ -79,7 +79,7 @@ def test_enabled_provider_with_fills_fails_and_lists_them(tmp_path: Path) -> Non
     assert "agents.news_intelligence[0].model" in message
 
 
-def test_disabled_provider_with_fills_is_allowed(tmp_path: Path) -> None:
+def test_disabled_provider_with_fills_is_allowed(tmp_path: Path, clean_env) -> None:
     settings = make_settings(tmp_path, ROUTES_WITH_FILLS)
     routes = load_model_routes(settings)
     assert routes.providers["groq"].key_env == "GROQ_API_KEY"

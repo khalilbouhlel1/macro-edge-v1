@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.db import get_session
 from app.errors import ApiError
-from app.models import AgentFinding, AgentRun
+from app.models import AgentFinding, AgentRun, DebateMessage, DebateRound
 from app.orchestration.runs import DuplicateRun, create_run, get_run
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
@@ -52,6 +52,44 @@ class RunDetail(BaseModel):
     completed_agents: list[str]
     failed_agents: list[FailedAgentOut]
     findings_count: int
+
+
+class AgentRunOut(BaseModel):
+    id: UUID
+    agent_key: str
+    provider: str | None
+    model: str | None
+    route_index: int | None
+    fallback_reason: str | None
+    prompt_version: str
+    probe_mode: str | None
+    prompt_tokens: int
+    completion_tokens: int
+    latency_ms: int | None
+    status: str
+    error: str | None
+    created_at: datetime
+
+
+class DebateMessageOut(BaseModel):
+    id: UUID
+    role: str
+    challenge_id: str
+    asset: str
+    severity: str | None
+    claim: str | None
+    evidence: list
+    required_action: str | None
+    outcome: str | None
+    resolution_state: str
+    limitation: str | None
+    created_at: datetime
+
+
+class DebateRoundOut(BaseModel):
+    round_number: int
+    created_at: datetime
+    messages: list[DebateMessageOut]
 
 
 def _settings(request: Request) -> Settings:
@@ -129,3 +167,85 @@ async def get_analysis(run_id: UUID, session: AsyncSession = Depends(get_session
         ],
         findings_count=findings_count,
     )
+
+
+@router.get("/{run_id}/agents", response_model=list[AgentRunOut])
+async def get_run_agents(
+    run_id: UUID, session: AsyncSession = Depends(get_session)
+) -> list[AgentRunOut]:
+    if await get_run(session, run_id) is None:
+        raise ApiError(404, "RUN_NOT_FOUND", f"No analysis run with id {run_id}")
+    rows = (
+        await session.scalars(
+            select(AgentRun).where(AgentRun.run_id == run_id).order_by(AgentRun.created_at)
+        )
+    ).all()
+    return [
+        AgentRunOut(
+            id=row.id,
+            agent_key=row.agent_key,
+            provider=row.provider,
+            model=row.model,
+            route_index=row.route_index,
+            fallback_reason=row.fallback_reason,
+            prompt_version=row.prompt_version,
+            probe_mode=row.probe_mode,
+            prompt_tokens=row.prompt_tokens,
+            completion_tokens=row.completion_tokens,
+            latency_ms=row.latency_ms,
+            status=row.status,
+            error=row.error,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+
+
+@router.get("/{run_id}/debate", response_model=list[DebateRoundOut])
+async def get_run_debate(
+    run_id: UUID, session: AsyncSession = Depends(get_session)
+) -> list[DebateRoundOut]:
+    if await get_run(session, run_id) is None:
+        raise ApiError(404, "RUN_NOT_FOUND", f"No analysis run with id {run_id}")
+    rounds = (
+        await session.scalars(
+            select(DebateRound)
+            .where(DebateRound.run_id == run_id)
+            .order_by(DebateRound.round_number)
+        )
+    ).all()
+    messages = (
+        await session.scalars(
+            select(DebateMessage)
+            .join(DebateRound, DebateMessage.round_id == DebateRound.id)
+            .where(DebateRound.run_id == run_id)
+            .order_by(DebateMessage.created_at)
+        )
+    ).all()
+    by_round: dict = {}
+    for message in messages:
+        by_round.setdefault(message.round_id, []).append(message)
+    return [
+        DebateRoundOut(
+            round_number=debate_round.round_number,
+            created_at=debate_round.created_at,
+            messages=[
+                DebateMessageOut(
+                    id=message.id,
+                    role=message.role,
+                    challenge_id=message.challenge_id,
+                    asset=message.asset,
+                    severity=message.severity,
+                    claim=message.claim,
+                    evidence=list(message.evidence_aliases),
+                    required_action=message.required_action,
+                    outcome=message.outcome,
+                    resolution_state=message.resolution_state,
+                    limitation=message.limitation,
+                    created_at=message.created_at,
+                )
+                for message in by_round.get(debate_round.id, [])
+            ],
+        )
+        for debate_round in rounds
+    ]

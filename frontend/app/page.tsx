@@ -1,9 +1,14 @@
-export default function Home() {
+import { DashboardView } from "./components/DashboardView";
+import { RunLauncher } from "./components/RunLauncher";
+import { serverGet } from "../lib/api";
+import type { Dashboard } from "../lib/types";
+
+export default async function Home() {
+  const dashboard = await serverGet<Dashboard>("/dashboard");
   return (
-    <main>
-      <h1>MACRO EDGE AI</h1>
-      <p>Macro intelligence for FX, metals and crypto.</p>
-      <p role="note">Research aid, not financial advice.</p>
-    </main>
+    <>
+      <DashboardView dashboard={dashboard} />
+      <RunLauncher />
+    </>
   );
 }

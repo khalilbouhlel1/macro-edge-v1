@@ -136,7 +136,7 @@ async def test_vanished_model_disables_the_route() -> None:
 
 async def test_missing_key_skips_the_route() -> None:
     routes = make_routes({"news_intelligence": [("groq", "model-a")]})
-    router = make_router(routes, [], settings=make_settings())
+    router = make_router(routes, [], settings=make_settings(groq_api_key=None))
 
     try:
         await router.complete("news_intelligence", MESSAGES)

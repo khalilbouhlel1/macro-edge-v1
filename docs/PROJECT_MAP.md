@@ -80,6 +80,12 @@ Modules built so far (M6):
 - backend/app/api/assets.py: GET /api/v1/assets/{symbol}/analysis (latest per horizon) and /history (append-only)
 - backend/evaluation: harness with schema pass rate, citation validity, hallucinated-number rate, direction hit rate and a baseline regression gate; CI runs it
 
+Modules built so far (M7):
+- backend/app/api: dashboard aggregate (latest run, assessments, events, news, provider warnings, stale evidence), feeds (news, calendar with filters), assets list, analysis agents and debate endpoints
+- backend/app/openapi.py: OpenAPI export; docs/openapi.json is committed and CI checks it matches the app
+- frontend: API helpers (API_INTERNAL_URL on the server, NEXT_PUBLIC_API_URL in the browser), dashboard with a run launcher and polling run progress, asset detail with horizon selector, news, calendar, analysis (progress, agent activity, debate viewer), evidence explorer, providers page; every page carries the research-aid notice; component tests for each view; API types generated with openapi-typescript and checked for freshness in CI
+- CI: OpenAPI snapshot diff and generated-types diff
+
 ## [ORPHANS & PENDING]
 Anything written but not wired in, or planned but not done. Remove an entry the moment it is completed.
 - 2026-12-14: Compose stack verified on this machine: all seven services healthy (migrate exits 0), migrations at head, seed idempotent, /health and /ready 200, frontend 200, pytest 160 passed against the Compose Postgres, live ingestion (coingecko, fed_press) stored with provenance, and the Postgres checkpointer verified in the worker container (AsyncPostgresSaver). It cannot load on the Windows host (psycopg DLL blocked by application control policy), so host tests use InMemorySaver. Postgres 19 data volume must be `/var/lib/postgresql` (not `/var/lib/postgresql/data`).
@@ -92,7 +98,10 @@ Anything written but not wired in, or planned but not done. Remove an entry the 
 - Evidence extraction and feature computation are library functions; the run graph (M5) is what calls them.
 - Metals and spot-FX price source (open decision, resolved as DATA_UNAVAILABLE): no free source is configured for XAUUSD or EURUSD spot prices, and terms could not be checked in this session (no web access). Price-dependent checks return DATA_UNAVAILABLE; EURUSD is covered by the ECB reference rate and BTCUSD by CoinGecko/Binance. Revisit when a source with acceptable terms is chosen (add a provider, series rows and a key if needed).
 - FRED and FRED release dates need FRED_API_KEY in .env; without it they report disabled with the reason stored (tested).
-- M7 and M8: not started.
+- M8: not started.
+- Host-side pytest is no longer possible on this Windows machine (application control policy blocks the SQLAlchemy and psycopg DLLs). Run backend tests in Docker: `docker compose run --rm -v "$($PWD.Path)/backend:/workspace" -w /workspace -e TEST_DATABASE_URL=postgresql+asyncpg://macro_edge:macro_edge_dev@postgres:5432/macro_edge_test backend sh -c "uv sync --frozen --dev -q --project /app && /app/.venv/bin/python -m pytest -q"`, or let CI run them.
+- GET /news does not filter by asset or importance yet: those columns do not exist on news_articles.
+- The frontend uses plain CSS: Tailwind and shadcn/ui are not set up yet.
 - The evaluation golden set currently has 3 recorded fixture cases, not the 20-30 real point-in-time cases the spec asks for: real cases need recorded live model runs (free-tier quota). The direction hit rate on 3 fixture cases is not a claim about anything.
 - A real-model end-to-end run (POST /analysis/run with live provider keys) has not been triggered yet: it would spend free-tier quota and should be run when the user is ready.
 - agent_messages table: not built yet (agent_runs and debate_messages cover the MVP needs).

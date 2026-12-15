@@ -48,6 +48,14 @@ celery_app.conf.beat_schedule = {
         "task": "app.jobs.schedule_full_analysis",
         "schedule": settings.full_analysis_hours * 3600,
     },
+    "prune-raw-payloads": {
+        "task": "app.jobs.prune_raw_payloads",
+        "schedule": 24 * 3600,
+    },
+    "record-outcomes": {
+        "task": "app.jobs.record_outcomes",
+        "schedule": 24 * 3600,
+    },
 }
 
 

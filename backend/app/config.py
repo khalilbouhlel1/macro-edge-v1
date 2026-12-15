@@ -72,12 +72,15 @@ class Settings(BaseSettings):
     calendar_refresh_minutes: int = 60
     market_refresh_minutes: int = 15
     economic_refresh_minutes: int = 360
+    raw_payload_retention_days: int = 90
     full_analysis_hours: int = 12
     max_debate_rounds: int = 2
     strategist_samples: int = 1
     verifier_second_pass: bool = False
     default_horizons: str = "short,medium,long"
-    supported_assets: str = "XAUUSD,EURUSD,BTCUSD"
+    supported_assets: str = (
+        "XAUUSD,XAGUSD,EURUSD,GBPUSD,USDJPY,AUDUSD,USDCAD,USDCHF,NZDUSD,BTCUSD,ETHUSD,SOLUSD"
+    )
     run_call_budget: int = 60
     run_token_budget: int = 200_000
 

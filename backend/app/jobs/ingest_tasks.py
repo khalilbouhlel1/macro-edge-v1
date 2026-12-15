@@ -69,3 +69,23 @@ async def _ingest(source_name: str) -> dict[str, Any]:
 @celery_app.task(name="app.jobs.ingest_source")
 def ingest_source_task(source_name: str) -> dict[str, Any]:
     return asyncio.run(_ingest(source_name))
+
+
+@celery_app.task(name="app.jobs.prune_raw_payloads")
+def prune_raw_payloads_task() -> int:
+    return asyncio.run(_prune_raw_payloads())
+
+
+async def _prune_raw_payloads() -> int:
+    from datetime import UTC, datetime, timedelta
+
+    from app.data.retention import prune_raw_payloads
+
+    settings = load_settings()
+    engine = create_engine(settings.database_url)
+    try:
+        async with create_session_factory(engine)() as session:
+            cutoff = datetime.now(UTC) - timedelta(days=settings.raw_payload_retention_days)
+            return await prune_raw_payloads(session, cutoff=cutoff)
+    finally:
+        await engine.dispose()

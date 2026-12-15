@@ -11,6 +11,7 @@ import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app.agents.context import EvidenceView
+from app.agents.specialists import SPECIALISTS
 from app.llm.breaker import CircuitBreaker
 from app.llm.budget import RunBudget
 from app.llm.client import Completion
@@ -24,16 +25,22 @@ from tests.fakes import make_routes, make_settings
 NOW = datetime(2026, 12, 14, 12, 0, tzinfo=UTC)
 ASSETS = ("XAUUSD", "EURUSD", "BTCUSD")
 HORIZONS = ("short", "medium", "long")
-ASSET_TO_SPECIALIST = {
-    "EURUSD": "forex_specialist",
-    "XAUUSD": "gold_specialist",
-    "BTCUSD": "crypto_specialist",
-}
+ASSET_TO_SPECIALIST = {asset: agent.key for agent in SPECIALISTS for asset in agent.assets}
 FACTORS = {
     "EURUSD": ("rate_differential",),
     "XAUUSD": ("real_yields",),
     "BTCUSD": ("liquidity",),
+    "XAGUSD": ("real_yields",),
+    "GBPUSD": ("rate_differential",),
+    "USDJPY": ("rate_differential",),
+    "AUDUSD": ("rate_differential",),
+    "USDCAD": ("rate_differential",),
+    "USDCHF": ("snb_policy",),
+    "NZDUSD": ("rate_differential",),
+    "ETHUSD": ("liquidity",),
+    "SOLUSD": ("liquidity",),
 }
+ALL_ASSETS = tuple(FACTORS)
 
 
 def make_router(client, routes=None, *, limiter=None) -> Router:
@@ -176,7 +183,7 @@ def responses_json(challenge_ids: list[str], *, resolve: bool) -> str:
     )
 
 
-def strategist_json() -> str:
+def strategist_json(assets=ASSETS) -> str:
     return json.dumps(
         {
             "summary": "synthesis",
@@ -212,7 +219,7 @@ def strategist_json() -> str:
                         for scenario_type in ("bullish", "bearish", "neutral")
                     ],
                 }
-                for asset in ASSETS
+                for asset in assets
                 for horizon in HORIZONS
             ],
         }
@@ -244,7 +251,13 @@ class GraphClient:
             else:
                 payload = specialist_json(asset_of(text))
         elif role == "strategist":
-            payload = strategist_json()
+            match = re.search(r"Assets: ([^\n]+)", text)
+            assets = (
+                tuple(item.strip() for item in match.group(1).split(",") if item.strip())
+                if match
+                else ASSETS
+            )
+            payload = strategist_json(assets)
         else:
             payload = "{}"
         return Completion(text=payload, prompt_tokens=10, completion_tokens=5, latency_ms=1)
@@ -309,10 +322,12 @@ def make_deps(
     )
 
 
-async def run_graph(deps: GraphDeps, saver: InMemorySaver, run_id, *, resume: bool = False):
+async def run_graph(
+    deps: GraphDeps, saver: InMemorySaver, run_id, *, resume: bool = False, assets=ASSETS
+):
     return await run_analysis(
         run_id,
-        assets=list(ASSETS),
+        assets=list(assets),
         horizons=list(HORIZONS),
         deps=deps,
         checkpointer=saver,
@@ -338,6 +353,21 @@ async def test_full_graph_passes_on_the_fake_client() -> None:
     assert len(state["assessment_ids"]) == 9
     assert persisted[0]["errors"] == []
     assert len(persisted[0]["assessments"]) == 9
+
+
+async def test_full_graph_covers_all_twelve_assets() -> None:
+    persisted: list = []
+    state = await run_graph(
+        make_deps(make_router(GraphClient()), persisted=persisted),
+        InMemorySaver(),
+        uuid4(),
+        assets=ALL_ASSETS,
+    )
+
+    assert state["status"] == "completed", state.get("validation_errors")
+    assert {finding["asset"] for finding in state["findings"]} == set(ALL_ASSETS)
+    assert len(state["assessment_ids"]) == 12 * 3
+    assert len(persisted[0]["assessments"]) == 12 * 3
 
 
 async def test_second_validation_failure_stores_insufficient_data() -> None:

@@ -19,6 +19,7 @@ from app.models import (
     MacroAssessment,
     NewsArticle,
 )
+from app.outcomes import hit_rate_by_confidence
 
 router = APIRouter(tags=["dashboard"])
 
@@ -66,6 +67,19 @@ class DashboardOut(BaseModel):
     news: list[DashboardNewsOut]
     provider_warnings: list[DashboardWarningOut]
     stale_evidence: int
+
+
+class HitRateOut(BaseModel):
+    confidence: str
+    total: int
+    hits: int
+    hit_rate: float
+
+
+@router.get("/outcomes/hit-rate", response_model=list[HitRateOut])
+async def get_hit_rate(session: AsyncSession = Depends(get_session)) -> list[HitRateOut]:
+    """Directional hit rate per confidence level (descriptive, not calibrated)."""
+    return [HitRateOut(**row) for row in await hit_rate_by_confidence(session)]
 
 
 @router.get("/dashboard", response_model=DashboardOut)

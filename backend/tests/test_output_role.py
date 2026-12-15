@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.db import AsyncEngine, create_engine, create_session_factory
 from app.orchestration.persist import persist_assessments
 from app.orchestration.runs import create_run
+from app.outcomes import hit_rate_by_confidence, record_outcomes
 
 pytestmark = pytest.mark.integration
 
@@ -132,3 +133,69 @@ async def test_assessments_and_scenarios_are_persisted(session: AsyncSession) ->
         .all()
     )
     assert sorted(scenarios) == ["bearish", "bullish", "neutral"]
+
+
+async def test_outcomes_record_at_horizon_end_and_hit_rate(session: AsyncSession) -> None:
+    from datetime import UTC, datetime, timedelta
+    from decimal import Decimal
+
+    from app.models import DataSource, MacroAssessment, MarketObservation
+
+    now = datetime(2026, 12, 15, 12, 0, tzinfo=UTC)
+    start = now - timedelta(days=10)
+    run = await create_run(
+        session, assets=["BTCUSD"], horizons=["short"], trigger_type=f"t_{uuid4().hex[:6]}"
+    )
+    ids = await persist_assessments(
+        session,
+        run.id,
+        [
+            {
+                **assessment_payload(),
+                "asset": "BTCUSD",
+                "horizon": "short",
+                "direction": "bullish",
+                "confidence": "medium",
+                "scenarios": [],
+            }
+        ],
+    )
+    await session.execute(
+        text("UPDATE macro_assessments SET created_at = :start WHERE id = :id"),
+        {"start": start, "id": UUID(ids[0])},
+    )
+    source = DataSource(
+        name=f"test_{uuid4().hex[:8]}", kind="test", base_url="https://example.test"
+    )
+    session.add(source)
+    await session.flush()
+    for days_after, price in ((0, Decimal("100")), (4, Decimal("110"))):
+        session.add(
+            MarketObservation(
+                source_id=source.id,
+                symbol="BTCUSD",
+                observed_at=start + timedelta(days=days_after),
+                retrieved_at=start,
+                price=price,
+                unit="price",
+                content_hash=f"{days_after}" * 32,
+                validation_status="valid",
+            )
+        )
+    await session.commit()
+
+    assert await record_outcomes(session, now=now) == 1
+    assert await record_outcomes(session, now=now) == 0  # idempotent
+    rates = await hit_rate_by_confidence(session)
+    entry = next(item for item in rates if item["confidence"] == "medium")
+    assert entry["total"] >= 1
+    assert entry["hits"] >= 1
+    assert 0 <= entry["hit_rate"] <= 1
+    outcome = (
+        await session.execute(
+            text("SELECT realized_move FROM assessment_outcomes WHERE assessment_id = :id"),
+            {"id": UUID(ids[0])},
+        )
+    ).scalar_one()
+    assert outcome == Decimal("10.00000000")
+    assert (await session.get(MacroAssessment, UUID(ids[0]))) is not None

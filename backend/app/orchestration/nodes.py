@@ -27,7 +27,7 @@ from app.verifier.final import FinalContext, validate_final
 
 logger = logging.getLogger(__name__)
 
-ASSET_TO_SPECIALIST = {agent.asset: agent for agent in SPECIALISTS}
+ASSET_TO_SPECIALIST = {asset: agent for agent in SPECIALISTS for asset in agent.assets}
 
 
 def _run_id(state: MacroState) -> UUID:
@@ -143,7 +143,7 @@ async def specialists(state: MacroState, deps: GraphDeps) -> dict:
         agent_class = ASSET_TO_SPECIALIST.get(asset)
         if agent_class is None:
             continue
-        agent = agent_class(deps.router, recorder=deps.recorder)
+        agent = agent_class(deps.router, asset=asset, recorder=deps.recorder)
         jobs.append(agent.run(_asset_context(state, deps, asset), run_id=_run_id(state)))
     results = await asyncio.gather(*jobs)
 

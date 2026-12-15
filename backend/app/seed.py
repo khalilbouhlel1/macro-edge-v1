@@ -53,10 +53,19 @@ class SeedFactor:
     critical: bool = True
 
 
-MVP_ASSETS: tuple[SeedAsset, ...] = (
+ASSETS: tuple[SeedAsset, ...] = (
     SeedAsset("XAUUSD", "Gold / US Dollar", "metals"),
+    SeedAsset("XAGUSD", "Silver / US Dollar", "metals"),
     SeedAsset("EURUSD", "Euro / US Dollar", "fx"),
+    SeedAsset("GBPUSD", "British Pound / US Dollar", "fx"),
+    SeedAsset("USDJPY", "US Dollar / Japanese Yen", "fx"),
+    SeedAsset("AUDUSD", "Australian Dollar / US Dollar", "fx"),
+    SeedAsset("USDCAD", "US Dollar / Canadian Dollar", "fx"),
+    SeedAsset("USDCHF", "US Dollar / Swiss Franc", "fx"),
+    SeedAsset("NZDUSD", "New Zealand Dollar / US Dollar", "fx"),
     SeedAsset("BTCUSD", "Bitcoin / US Dollar", "crypto"),
+    SeedAsset("ETHUSD", "Ether / US Dollar", "crypto"),
+    SeedAsset("SOLUSD", "Solana / US Dollar", "crypto"),
 )
 
 DATA_SOURCES: tuple[SeedSource, ...] = (
@@ -220,29 +229,59 @@ SERIES: tuple[SeedSeries, ...] = (
     ),
 )
 
-# Required-factors checklist per MVP asset (docs/spec/contracts.md).
+# Required-factors checklist per asset (docs/spec/contracts.md).
 ASSET_FACTORS: tuple[SeedFactor, ...] = (
     SeedFactor("XAUUSD", "usd", "US dollar strength"),
     SeedFactor("XAUUSD", "real_yields", "Real yields"),
     SeedFactor("XAUUSD", "inflation_expectations", "Inflation expectations"),
     SeedFactor("XAUUSD", "safe_haven_flows", "Safe-haven flows"),
+    SeedFactor("XAGUSD", "usd", "US dollar strength"),
+    SeedFactor("XAGUSD", "real_yields", "Real yields"),
+    SeedFactor("XAGUSD", "industrial_demand", "Industrial demand"),
     SeedFactor("EURUSD", "rate_differential", "US-Euro area rate differential"),
     SeedFactor("EURUSD", "ez_inflation", "Euro-area inflation"),
     SeedFactor("EURUSD", "us_inflation", "US inflation"),
     SeedFactor("EURUSD", "growth", "Relative growth"),
     SeedFactor("EURUSD", "central_bank_divergence", "ECB-Fed policy divergence"),
+    SeedFactor("GBPUSD", "rate_differential", "US-UK rate differential"),
+    SeedFactor("GBPUSD", "uk_inflation", "UK inflation"),
+    SeedFactor("GBPUSD", "growth", "Relative growth"),
+    SeedFactor("GBPUSD", "central_bank_divergence", "BoE-Fed policy divergence"),
+    SeedFactor("USDJPY", "rate_differential", "US-Japan rate differential"),
+    SeedFactor("USDJPY", "boj_policy", "Bank of Japan policy"),
+    SeedFactor("USDJPY", "intervention_risk", "Intervention risk"),
+    SeedFactor("USDJPY", "risk_sentiment", "Risk sentiment"),
+    SeedFactor("AUDUSD", "rate_differential", "US-Australia rate differential"),
+    SeedFactor("AUDUSD", "china_growth", "China growth"),
+    SeedFactor("AUDUSD", "commodity_prices", "Commodity prices"),
+    SeedFactor("USDCAD", "rate_differential", "US-Canada rate differential"),
+    SeedFactor("USDCAD", "oil_prices", "Oil prices"),
+    SeedFactor("USDCAD", "central_bank_divergence", "BoC-Fed policy divergence"),
+    SeedFactor("USDCHF", "snb_policy", "Swiss National Bank policy"),
+    SeedFactor("USDCHF", "safe_haven_flows", "Safe-haven flows"),
+    SeedFactor("USDCHF", "rate_differential", "US-Switzerland rate differential"),
+    SeedFactor("NZDUSD", "rate_differential", "US-New Zealand rate differential"),
+    SeedFactor("NZDUSD", "rbnz_policy", "Reserve Bank of New Zealand policy"),
+    SeedFactor("NZDUSD", "dairy_prices", "Dairy prices"),
     SeedFactor("BTCUSD", "liquidity", "Global liquidity"),
     SeedFactor("BTCUSD", "usd", "US dollar"),
     SeedFactor("BTCUSD", "flows", "ETF and exchange flows"),
     SeedFactor("BTCUSD", "dominance", "Bitcoin dominance"),
     SeedFactor("BTCUSD", "regulation", "Regulation"),
+    SeedFactor("ETHUSD", "liquidity", "Global liquidity"),
+    SeedFactor("ETHUSD", "usd", "US dollar"),
+    SeedFactor("ETHUSD", "eth_btc_ratio", "ETH/BTC ratio"),
+    SeedFactor("ETHUSD", "staking_flows", "Staking and ETF flows"),
+    SeedFactor("SOLUSD", "liquidity", "Global liquidity"),
+    SeedFactor("SOLUSD", "usd", "US dollar"),
+    SeedFactor("SOLUSD", "onchain_activity", "On-chain activity"),
 )
 
 
 async def seed_assets(session: AsyncSession) -> int:
     existing = set((await session.scalars(select(Asset.symbol))).all())
     added = 0
-    for asset in MVP_ASSETS:
+    for asset in ASSETS:
         if asset.symbol not in existing:
             session.add(Asset(symbol=asset.symbol, name=asset.name, asset_class=asset.asset_class))
             added += 1

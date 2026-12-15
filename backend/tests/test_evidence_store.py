@@ -17,6 +17,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import Settings
+from app.data.retention import prune_raw_payloads
 from app.db import AsyncEngine, create_engine, create_session_factory, get_session
 from app.evidence.extraction import extract_evidence
 from app.features.build import build_feature_evidence
@@ -27,6 +28,7 @@ from app.models import (
     EconomicObservation,
     EvidenceItem,
     NewsArticle,
+    RawDataEvent,
     SeriesCatalog,
 )
 from app.seed import ASSET_FACTORS, seed_asset_factors, seed_assets
@@ -218,3 +220,36 @@ async def test_asset_factor_seed_is_idempotent(session: AsyncSession) -> None:
     assert await seed_asset_factors(session) == 0
     count = (await session.execute(select(func.count()).select_from(AssetFactor))).scalar_one()
     assert count >= len(ASSET_FACTORS)
+
+
+async def test_retention_prunes_payloads_but_keeps_rows(session: AsyncSession) -> None:
+    source = await make_source(session)
+    old = RawDataEvent(
+        source_id=source.id,
+        content_hash="e" * 64,
+        retrieved_at=NOW - timedelta(days=100),
+        observed_at=NOW - timedelta(days=100),
+        payload={"raw": "old"},
+        validation_status="valid",
+    )
+    recent = RawDataEvent(
+        source_id=source.id,
+        content_hash="f" * 64,
+        retrieved_at=NOW,
+        observed_at=NOW,
+        payload={"raw": "new"},
+        validation_status="valid",
+    )
+    session.add_all([old, recent])
+    await session.commit()
+    try:
+        pruned = await prune_raw_payloads(session, cutoff=NOW - timedelta(days=90))
+        assert pruned >= 1
+        await session.refresh(old)
+        await session.refresh(recent)
+        assert old.payload == {"pruned": True}
+        assert recent.payload == {"raw": "new"}
+    finally:
+        await session.execute(delete(RawDataEvent).where(RawDataEvent.source_id == source.id))
+        await session.commit()
+        await cleanup(session, source)

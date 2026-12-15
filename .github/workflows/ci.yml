@@ -47,6 +47,11 @@ jobs:
         run: |
           uv run --directory backend python -m app.openapi
           git diff --exit-code -- docs/openapi.json
+      - name: Audit backend dependencies
+        working-directory: backend
+        run: |
+          uv export --frozen --no-dev --no-emit-project --no-hashes -o requirements-audit.txt
+          uvx pip-audit -r requirements-audit.txt
 
   frontend:
     runs-on: ubuntu-latest
@@ -68,3 +73,6 @@ jobs:
         run: |
           npm run generate:api
           git diff --exit-code -- lib/api-types.ts
+      - name: Audit frontend dependencies
+        working-directory: frontend
+        run: npm audit --audit-level=high

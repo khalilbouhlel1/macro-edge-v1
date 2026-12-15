@@ -126,10 +126,10 @@ def make_router(
 async def test_specialist_returns_one_assessment_per_horizon(agent_class) -> None:
     routes = make_routes({agent_class.key: [("groq", "model-a")]})
     agent = agent_class(
-        make_router([FakeChatClient([specialist_output(agent_class.asset)])], routes=routes)
+        make_router([FakeChatClient([specialist_output(agent_class.assets[0])])], routes=routes)
     )
 
-    result = await agent.run(context_for(agent_class.asset), run_id=uuid4(), now=NOW)
+    result = await agent.run(context_for(agent_class.assets[0]), run_id=uuid4(), now=NOW)
 
     assert isinstance(result, SpecialistReport)
     assert {assessment.horizon for assessment in result.assessments} == {
@@ -203,7 +203,7 @@ async def test_failed_specialist_only_marks_its_own_asset() -> None:
     ):
         routes = make_routes({agent_class.key: [("groq", "model-a")]})
         agent = agent_class(make_router([FakeChatClient([response])], routes=routes))
-        runs.append(agent.run(context_for(agent_class.asset), run_id=uuid4(), now=NOW))
+        runs.append(agent.run(context_for(agent_class.assets[0]), run_id=uuid4(), now=NOW))
 
     results = await asyncio.gather(*runs)
 
@@ -265,6 +265,24 @@ async def test_second_pass_verifier_uses_another_provider_and_can_force_regenera
         "Second-pass verifier marked fx_001 unsupported"
         in specialist_client.calls[1]["messages"][1]["content"]
     )
+
+
+def test_specialists_cover_all_twelve_assets() -> None:
+    covered = {asset for agent_class in SPECIALISTS for asset in agent_class.assets}
+    assert covered == {
+        "XAUUSD",
+        "XAGUSD",
+        "EURUSD",
+        "GBPUSD",
+        "USDJPY",
+        "AUDUSD",
+        "USDCAD",
+        "USDCHF",
+        "NZDUSD",
+        "BTCUSD",
+        "ETHUSD",
+        "SOLUSD",
+    }
 
 
 def test_specialists_and_contrarian_use_different_model_families(clean_env) -> None:

@@ -23,6 +23,25 @@ async def _execute(run_id: UUID) -> dict:
     return await execute_run(run_id)
 
 
+@celery_app.task(name="app.jobs.record_outcomes")
+def record_outcomes_task() -> int:
+    return asyncio.run(_record_outcomes())
+
+
+async def _record_outcomes() -> int:
+    from app.config import load_settings
+    from app.db import create_engine, create_session_factory
+    from app.outcomes import record_outcomes
+
+    settings = load_settings()
+    engine = create_engine(settings.database_url)
+    try:
+        async with create_session_factory(engine)() as session:
+            return await record_outcomes(session)
+    finally:
+        await engine.dispose()
+
+
 @celery_app.task(name="app.jobs.schedule_full_analysis")
 def schedule_full_analysis_task() -> str | None:
     return asyncio.run(_schedule())

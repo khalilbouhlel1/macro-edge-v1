@@ -20,9 +20,13 @@ from app.verifier.second_pass import SecondPassVerifier
 
 
 class SpecialistAgent(BaseAgent):
-    asset: ClassVar[str]
+    assets: ClassVar[tuple[str, ...]]
     output_model = SpecialistOutput
     report_model = SpecialistReport
+
+    def __init__(self, router, *, asset: str | None = None, recorder=None) -> None:
+        super().__init__(router, recorder=recorder)
+        self.asset = asset or self.assets[0]
 
     def user_message(self, context: AgentContext) -> str:
         return render_context(
@@ -91,21 +95,21 @@ class SpecialistAgent(BaseAgent):
 
 class ForexSpecialist(SpecialistAgent):
     key = "forex_specialist"
-    asset = "EURUSD"
+    assets = ("EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "USDCHF", "NZDUSD")
     prompt_version = "v1"
     temperature = 0.1
 
 
 class GoldSpecialist(SpecialistAgent):
     key = "gold_specialist"
-    asset = "XAUUSD"
+    assets = ("XAUUSD", "XAGUSD")
     prompt_version = "v1"
     temperature = 0.1
 
 
 class CryptoSpecialist(SpecialistAgent):
     key = "crypto_specialist"
-    asset = "BTCUSD"
+    assets = ("BTCUSD", "ETHUSD", "SOLUSD")
     prompt_version = "v1"
     temperature = 0.1
 

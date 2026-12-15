@@ -13,6 +13,10 @@ Pinned versions (verified in official registries 2026-12-13, lockfiles committed
 
 Provider limits and terms as verified at signup: _none yet_
 
+Provider terms (check each before relying on a free tier; prompts carry public data only):
+- LLM providers: Groq, OpenRouter, Google (Gemini API), Mistral, Cloudflare Workers AI, NVIDIA NIM. Free tiers are rate limited and may be used for product improvement or training: Google's free tier may use prompts outside the EU/UK/EEA, Mistral's free tier only on opt-in, OpenRouter free models follow their own per-model data policies. NVIDIA and Cloudflare APIs are trial/limited tiers. Record each terms URL when the account is created.
+- Data sources store their terms URL in `data_sources` (FRED legal, ECB copyright, Fed/BoE/BoJ website policies, CoinGecko, Binance, Dow Jones).
+
 ## [SYSTEM_FLOW]
 providers -> validate (series_catalog) -> computed features -> evidence store -> shared agents (parallel) -> specialists (parallel) -> verifier -> contrarian <-> responses (max 2 rounds) -> chief strategist -> final validation -> append-only persist -> API -> dashboard
 LLM calls: agent -> router -> rate limiter -> route list (primary, fallbacks) -> repair loop -> verifier
@@ -86,23 +90,32 @@ Modules built so far (M7):
 - frontend: API helpers (API_INTERNAL_URL on the server, NEXT_PUBLIC_API_URL in the browser), dashboard with a run launcher and polling run progress, asset detail with horizon selector, news, calendar, analysis (progress, agent activity, debate viewer), evidence explorer, providers page; every page carries the research-aid notice; component tests for each view; API types generated with openapi-typescript and checked for freshness in CI
 - CI: OpenAPI snapshot diff and generated-types diff
 
+Modules built so far (M8):
+- backend/app/seed: all 12 assets and 45 required factors; SUPPORTED_ASSETS covers all 12
+- backend/app/agents/specialists.py: class-based coverage (forex 7 pairs, metals 2, crypto 3) with per-asset execution in the graph
+- backend/app/data/retention.py + daily prune task: raw payloads pruned after 90 days (configurable), hashes and normalized rows kept
+- backend/app/outcomes.py + daily outcome task + GET /api/v1/outcomes/hit-rate: realized moves recorded at horizon end only when prices exist, descriptive hit rate by confidence
+- scripts/backup.sh, scripts/restore.sh: pg_dump/pg_restore; a restore was verified with identical row counts
+- README rewritten: install, free keys, model routes, run, backup, restore, add a provider
+- CI: pip-audit and npm audit
+- 12-asset full-graph integration test on recorded data
+
 ## [ORPHANS & PENDING]
 Anything written but not wired in, or planned but not done. Remove an entry the moment it is completed.
-- 2026-12-14: Compose stack verified on this machine: all seven services healthy (migrate exits 0), migrations at head, seed idempotent, /health and /ready 200, frontend 200, pytest 160 passed against the Compose Postgres, live ingestion (coingecko, fed_press) stored with provenance, and the Postgres checkpointer verified in the worker container (AsyncPostgresSaver). It cannot load on the Windows host (psycopg DLL blocked by application control policy), so host tests use InMemorySaver. Postgres 19 data volume must be `/var/lib/postgresql` (not `/var/lib/postgresql/data`).
+- 2026-12-14: Compose stack verified on this machine: all seven services healthy (migrate exits 0), migrations at head, seed idempotent, /health and /ready 200, frontend 200, pytest 164 passed against the Compose Postgres, live ingestion (coingecko, fed_press) stored with provenance, and the Postgres checkpointer verified in the worker container (AsyncPostgresSaver). It cannot load on the Windows host (psycopg DLL blocked by application control policy), so host tests use InMemorySaver. Postgres 19 data volume must be `/var/lib/postgresql` (not `/var/lib/postgresql/data`).
 - 2026-12-14: config/model_routes.yaml filled with the real providers, base URLs and free-tier model ids from each provider's model list. Provider limits are still unknown (left out on purpose): copy them from the dashboards into the file. The Groq key returns 403 on /models, so no agent route uses Groq.
-- agent_runs.run_id has no foreign key to analysis_runs yet; it is added with the Runs tables in M5.
 - The capability probe runs on demand only (`python -m app.llm.probe`), not at startup: startup must not depend on provider availability. Remaining-quota estimates are not exposed by GET /providers yet.
-- Run status `partial` on budget exhaustion is enforced by the run graph in M5; the budget itself already refuses further calls.
+- Run status `partial` on budget exhaustion is not enforced by the graph yet; the budget itself already refuses further calls.
 - finding_evidence table and "related findings" in GET /evidence: deferred to M4/M5 (decision 2026-12-14) because agent_findings does not exist yet.
 - rate_differential and week_over_week are implemented and tested but not stored as evidence yet: the MVP series catalog has no second policy-rate series and no weekly series.
 - Evidence extraction and feature computation are library functions; the run graph (M5) is what calls them.
 - Metals and spot-FX price source (open decision, resolved as DATA_UNAVAILABLE): no free source is configured for XAUUSD or EURUSD spot prices, and terms could not be checked in this session (no web access). Price-dependent checks return DATA_UNAVAILABLE; EURUSD is covered by the ECB reference rate and BTCUSD by CoinGecko/Binance. Revisit when a source with acceptable terms is chosen (add a provider, series rows and a key if needed).
 - FRED and FRED release dates need FRED_API_KEY in .env; without it they report disabled with the reason stored (tested).
-- M8: not started.
+- M8 is implemented except the items below; its goal "ORPHANS & PENDING is empty" is therefore not met yet.
+- Optional tracing (Langfuse/Phoenix) and SSE through Redis pub/sub are not built: the spec marks both optional.
 - Host-side pytest is no longer possible on this Windows machine (application control policy blocks the SQLAlchemy and psycopg DLLs). Run backend tests in Docker: `docker compose run --rm -v "$($PWD.Path)/backend:/workspace" -w /workspace -e TEST_DATABASE_URL=postgresql+asyncpg://macro_edge:macro_edge_dev@postgres:5432/macro_edge_test backend sh -c "uv sync --frozen --dev -q --project /app && /app/.venv/bin/python -m pytest -q"`, or let CI run them.
 - GET /news does not filter by asset or importance yet: those columns do not exist on news_articles.
 - The frontend uses plain CSS: Tailwind and shadcn/ui are not set up yet.
 - The evaluation golden set currently has 3 recorded fixture cases, not the 20-30 real point-in-time cases the spec asks for: real cases need recorded live model runs (free-tier quota). The direction hit rate on 3 fixture cases is not a claim about anything.
 - A real-model end-to-end run (POST /analysis/run with live provider keys) has not been triggered yet: it would spend free-tier quota and should be run when the user is ready.
 - agent_messages table: not built yet (agent_runs and debate_messages cover the MVP needs).
-- Chief strategist, final validation, macro assessments and market scenarios are M6; the graph currently ends after the debate.

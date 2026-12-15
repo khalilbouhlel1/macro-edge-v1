@@ -15,7 +15,7 @@ import pytest
 from sqlalchemy import text
 
 from app.db import create_engine, create_session_factory
-from app.seed import MVP_ASSETS, seed_assets
+from app.seed import ASSETS, seed_assets
 
 pytestmark = pytest.mark.integration
 
@@ -74,6 +74,6 @@ async def test_seed_is_idempotent(database_url: str) -> None:
     finally:
         await engine.dispose()
 
-    assert first == len(MVP_ASSETS)
+    assert first == len(ASSETS)
     assert second == 0
-    assert symbols == sorted(asset.symbol for asset in MVP_ASSETS)
+    assert symbols == sorted(asset.symbol for asset in ASSETS)

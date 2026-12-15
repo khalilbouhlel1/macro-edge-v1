@@ -81,3 +81,20 @@ def test_ready_fails_with_error_shape_when_redis_is_down() -> None:
     assert response.status_code == 503
     assert response.json()["code"] == "NOT_READY"
     assert "redis" in response.json()["message"]
+
+
+def test_cors_allows_only_the_frontend_origin() -> None:
+    client = make_client()
+    preflight = {"Access-Control-Request-Method": "POST"}
+
+    allowed = client.options(
+        "/api/v1/analysis/run",
+        headers={"Origin": "http://localhost:3000", **preflight},
+    )
+    blocked = client.options(
+        "/api/v1/analysis/run",
+        headers={"Origin": "http://evil.test", **preflight},
+    )
+
+    assert allowed.headers["access-control-allow-origin"] == "http://localhost:3000"
+    assert "access-control-allow-origin" not in blocked.headers

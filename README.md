@@ -54,7 +54,7 @@ ingestion and analysis jobs (beat schedule in `backend/app/jobs/celery_app.py`).
 Without Docker:
 
 ```sh
-uv run --directory backend uvicorn app.main:app --reload
+uv run --directory backend uvicorn app.main:create_app --factory --reload
 cd frontend && npm run dev
 ```
 

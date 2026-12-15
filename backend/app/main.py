@@ -7,6 +7,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -40,9 +41,10 @@ def get_redis_client(request: Request) -> Redis:
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
+    resolved = settings or load_settings()
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        resolved = settings or load_settings()
         routes = load_model_routes(resolved)
         listener = configure_logging(
             resolved.log_level, secrets=tuple(resolved.provider_keys().values())
@@ -74,6 +76,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             listener.stop()
 
     app = FastAPI(title="MACRO EDGE AI", version="0.1.0", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[resolved.frontend_url],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+        allow_credentials=False,
+    )
 
     @app.exception_handler(ApiError)
     async def handle_api_error(_: Request, error: ApiError) -> JSONResponse:
@@ -112,6 +121,3 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(feeds_router, prefix="/api/v1")
 
     return app
-
-
-app = create_app()
